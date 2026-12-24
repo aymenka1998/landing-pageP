@@ -81,8 +81,8 @@
       "whatsappText": "أريد إضافة العرض الخاص إلى طلبي"
     }
   },
-  "whatsappNumber": "",
-  "email": "",
+  "whatsappNumber": "213696741267",
+  "email": "aymenkaour6@gmail.com",
   "landingUrl": "http://localhost:3000/",
   "tracking": {
     "metaPixelId": "",
@@ -148,8 +148,8 @@
   "footer": {
     "brand": "اسم متجرك",
     "description": "وصف قصير لمتجرك يظهر في أسفل الصفحة.",
-    "email": "",
-    "phone": "",
+    "email": "aymenkaour6@gmail.com",
+    "phone": "213696741267",
     "socialLinks": {
       "instagram": "",
       "twitter": "",
