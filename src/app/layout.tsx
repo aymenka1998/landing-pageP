@@ -8,8 +8,7 @@ import { getProductConfig } from '@/config/getProduct';
 export const dynamic = 'force-dynamic';
 
 const cairo = Cairo({
-  subsets: ['arabic'],
-  weight: ['400', '500', '600', '700', '800'],
+  subsets: ['arabic', 'latin'],
   display: 'swap',
 });
 
