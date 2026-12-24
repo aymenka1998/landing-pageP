@@ -1,0 +1,107 @@
+.page {
+  --primary: var(--brand-color);
+  --primary-light: var(--brand-color);
+  --primary-dark: var(--brand-color);
+  --accent: var(--brand-color);
+  --accent-light: var(--brand-color);
+  --shadow-glow: 0 0 20px color-mix(in srgb, var(--brand-color) 30%, transparent);
+  --shadow-glow-accent: 0 0 20px color-mix(in srgb, var(--brand-color) 30%, transparent);
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  color: var(--text-main);
+  background: var(--bg-dark);
+}
+
+.luxury {
+  --bg-dark: #0c0b09;
+  --text-main: #f8f3e7;
+  --text-muted: #c6bda8;
+  --glass-bg: rgba(255, 255, 255, 0.045);
+  --glass-border: rgba(234, 179, 8, 0.2);
+  --shadow-glow: 0 0 20px color-mix(in srgb, var(--brand-color) 25%, transparent);
+  background: radial-gradient(ellipse at top, #30220b 0, #0c0b09 55%);
+}
+
+.modern {
+  --bg-dark: #f8fafc;
+  --text-main: #172033;
+  --text-muted: #566176;
+  --glass-bg: #ffffff;
+  --glass-border: #e2e8f0;
+  --shadow-glow: 0 8px 26px color-mix(in srgb, var(--brand-color) 18%, transparent);
+  background: #f8fafc;
+}
+
+.medical {
+  --bg-dark: #f1f8f6;
+  --text-main: #173c38;
+  --text-muted: #52716d;
+  --glass-bg: #ffffff;
+  --glass-border: #d7e9e4;
+  --shadow-glow: 0 8px 26px color-mix(in srgb, var(--brand-color) 17%, transparent);
+  background: #f1f8f6;
+}
+
+.storedz {
+  --bg-dark: #f8fafc;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --glass-bg: #ffffff;
+  --glass-border: #e2e8f0;
+  --shadow-glow: 0 12px 28px -8px color-mix(in srgb, var(--brand-color, #0f766e) 22%, transparent);
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.modern :global(section),
+.medical :global(section) {
+  background: transparent !important;
+  color: var(--text-main);
+}
+
+.luxury :global(.section-title),
+.modern :global(.section-title),
+.medical :global(.section-title) {
+  color: var(--brand-color) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.luxury :global(section) h1,
+.modern :global(section) h1,
+.medical :global(section) h1 {
+  color: var(--brand-color) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.modern :global(h2),
+.modern :global(h3),
+.medical :global(h2),
+.medical :global(h3) {
+  color: var(--text-main) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+}
+
+.modern :global(p),
+.modern :global(label),
+.modern :global(.section-subtitle),
+.medical :global(p),
+.medical :global(label),
+.medical :global(.section-subtitle) {
+  color: var(--text-muted);
+}
+
+.modern :global(input),
+.modern :global(select),
+.modern :global(textarea),
+.medical :global(input),
+.medical :global(select),
+.medical :global(textarea) {
+  color: var(--text-main) !important;
+  background: #fff !important;
+  border-color: var(--glass-border) !important;
+}

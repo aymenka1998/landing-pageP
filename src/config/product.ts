@@ -9,6 +9,7 @@ export type OrderData = {
   name: string;
   phone: string;
   city: string;
+  address?: string;
   qty: number;
   notes: string;
   product: string;
@@ -20,9 +21,13 @@ export type OrderData = {
 
 const productConfig = {
   ...productData,
+  slug: '',
+  template_id: 'storedz',
+  theme_color: '#0f766e',
+  sheet_tab: 'Orders',
   testimonials: productData.testimonials as Array<{ name: string; rating: number; text: string; city: string }>,
 
-  // قالب رسالة الواتساب - يُرسل تلقائياً عند الطلب
+  // قالب رسالة الواتساب - يُستخدم عند التأكيد عبر واتساب
   whatsappMessage: (order: OrderData) =>
     `🛒 *طلب جديد*\n` +
     `━━━━━━━━━━━━\n` +
@@ -34,8 +39,8 @@ const productConfig = {
     `👤 الاسم: ${order.name}\n` +
     `📱 الجوال: ${order.phone}\n` +
     `🏙️ المدينة: ${order.city}\n` +
+    (order.address ? `📍 العنوان: ${order.address}\n` : '') +
     (order.notes ? `📝 ملاحظات: ${order.notes}\n` : ''),
-
 };
 
 export default productConfig;

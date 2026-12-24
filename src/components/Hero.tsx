@@ -16,9 +16,10 @@ export default function Hero() {
     }
   };
 
-  const discount = Math.round((1 - productConfig.price / productConfig.oldPrice) * 100);
-  const images = productConfig.images || [
-    { src: '/images/product-hero.jpg', title: 'الساعة الذكية', desc: 'تصميم أنيق وبطارية تدوم طويلاً' }
+  const hasDiscount = Number(productConfig.oldPrice) > Number(productConfig.price) && Number(productConfig.price) > 0;
+  const discount = hasDiscount ? Math.round((1 - productConfig.price / productConfig.oldPrice) * 100) : 0;
+  const images = productConfig.images?.length ? productConfig.images : [
+    { src: '/images/product-hero.jpg', title: productConfig.name, desc: productConfig.tagline }
   ];
   const currentImage = images[selectedImageIndex] || images[0];
 
@@ -39,14 +40,16 @@ export default function Hero() {
       
       <div className={styles.container}>
         <div className={styles.textContent}>
-          <div className={styles.badge}>{productConfig.badge} - خصم {discount}%</div>
+          <div className={styles.badge}>
+            {productConfig.badge}{hasDiscount ? ` - خصم ${discount}%` : ''}
+          </div>
           <h1 className={styles.title}>{productConfig.name}</h1>
           <p className={styles.tagline}>{productConfig.tagline}</p>
           
           <div className={styles.priceContainer}>
-            <span className={styles.oldPrice}>{productConfig.oldPrice} {productConfig.currency}</span>
+            {hasDiscount && <span className={styles.oldPrice}>{productConfig.oldPrice} {productConfig.currency}</span>}
             <span className={styles.newPrice}>{productConfig.price} {productConfig.currency}</span>
-            <span className={styles.discountBadge}>خصم {discount}%</span>
+            {hasDiscount && <span className={styles.discountBadge}>خصم {discount}%</span>}
           </div>
           
           <div className={styles.ctaGroup}>

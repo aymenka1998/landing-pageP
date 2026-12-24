@@ -1,14 +1,15 @@
-import { Tajawal } from 'next/font/google';
+import { Cairo } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
 import { ProductConfigProvider } from '@/config/ProductConfigProvider';
-import TrackingPixels from '@/components/TrackingPixels';
 import { getProductConfig } from '@/config/getProduct';
 
-const tajawal = Tajawal({
+export const dynamic = 'force-dynamic';
+
+const cairo = Cairo({
   subsets: ['arabic'],
-  weight: ['300', '400', '500', '700', '800'],
+  weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
 });
 
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0a0a0f',
+  themeColor: '#0f766e',
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
@@ -48,10 +49,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const { whatsappMessage: _whatsappMessage, ...initialConfig } = product;
 
   return (
-    <html lang="ar" dir="rtl" className={tajawal.className}>
+    <html lang="ar" dir="rtl" className={cairo.className}>
       <body>
         <ProductConfigProvider initialConfig={initialConfig}>
-          <TrackingPixels />
           <main>{children}</main>
         </ProductConfigProvider>
       </body>

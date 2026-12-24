@@ -1,23 +1,9 @@
-import Hero from '@/components/Hero';
-import ProductGallery from '@/components/ProductGallery';
-import Features from '@/components/Features';
-import HowItWorks from '@/components/HowItWorks';
-import FAQ from '@/components/FAQ';
-import OrderForm from '@/components/OrderForm';
-import Footer from '@/components/Footer';
-import FloatingWhatsApp from '@/components/FloatingWhatsApp';
+import ProductTemplate from '@/components/templates/ProductTemplate';
+import { getProductConfigResult } from '@/config/getProduct';
 
-export default function Home() {
-  return (
-    <>
-      <Hero />
-      <ProductGallery />
-      <Features />
-      <HowItWorks />
-      <FAQ />
-      <OrderForm />
-      <Footer />
-      <FloatingWhatsApp />
-    </>
-  );
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  const result = await getProductConfigResult();
+  return <ProductTemplate product={result.config} />;
 }

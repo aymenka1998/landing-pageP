@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import styles from './Footer.module.css';
 
@@ -14,12 +15,12 @@ export default function Footer() {
           <div className={styles.brand}>
             <h2>{footer.brand}</h2>
             <p>{footer.description}</p>
-            <p><a href="/privacy">سياسة الخصوصية</a></p>
+            <p><Link href="/privacy">سياسة الخصوصية</Link></p>
           </div>
           <div className={styles.contact}>
             <h3>تواصل معنا</h3>
             {footer.email && <p>📧 البريد: <a href={`mailto:${footer.email}`}>{footer.email}</a></p>}
-            <p>📱 واتساب: <span dir="ltr">{productConfig.whatsappNumber}</span></p>
+            {productConfig.whatsappNumber && <p>📱 واتساب: <span dir="ltr">{productConfig.whatsappNumber}</span></p>}
             <div className={styles.socials}>
               {footer.socialLinks.instagram && footer.socialLinks.instagram !== '#' && (
                 <a href={footer.socialLinks.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">📷</a>

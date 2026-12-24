@@ -15,10 +15,15 @@ export default function FloatingWhatsApp() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const waNumber = String(productConfig.whatsappNumber || '').replace(/[^\d]/g, '');
+
   const handleClick = () => {
-    const url = `https://wa.me/${productConfig.whatsappNumber}?text=${encodeURIComponent('مرحباً، أود الاستفسار عن ' + productConfig.name)}`;
-    window.open(url, '_blank');
+    if (!waNumber) return;
+    const url = `https://wa.me/${waNumber}?text=${encodeURIComponent('مرحباً، أود الاستفسار عن ' + productConfig.name)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
+
+  if (!waNumber) return null;
 
   return (
     <div 

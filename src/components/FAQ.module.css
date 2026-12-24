@@ -43,7 +43,7 @@
 }
 .icon {
   font-size: 1.5rem;
-  color: #8a2be2;
+  color: var(--brand-color, #8a2be2);
   transition: none;
 }
 .active .icon {

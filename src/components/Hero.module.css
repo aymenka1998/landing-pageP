@@ -31,7 +31,7 @@
 .orb1 {
   width: 450px;
   height: 450px;
-  background: rgba(138, 43, 226, 0.35);
+  background: color-mix(in srgb, var(--brand-color, #8b5cf6) 35%, transparent);
   top: -100px;
   right: -100px;
 }
@@ -76,19 +76,19 @@
 .badge {
   display: inline-block;
   padding: 0.5rem 1.5rem;
-  background: linear-gradient(90deg, rgba(255, 215, 0, 0.2), rgba(255, 215, 0, 0.05));
-  border: 1px solid rgba(255, 215, 0, 0.5);
+  background: color-mix(in srgb, var(--brand-color, #ffd700) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-color, #ffd700) 55%, transparent);
   border-radius: 50px;
-  color: #ffd700;
+  color: var(--brand-color, #ffd700);
   font-weight: bold;
   margin-bottom: 1.5rem;
   animation: pulseBadge 2s infinite;
 }
 
 @keyframes pulseBadge {
-  0% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.4); }
-  70% { box-shadow: 0 0 0 10px rgba(255, 215, 0, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-color, #ffd700) 40%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 .title {
@@ -103,7 +103,7 @@
 
 .tagline {
   font-size: 1.4rem;
-  color: #a78bfa;
+  color: var(--brand-color, #a78bfa);
   margin-bottom: 2rem;
   line-height: 1.6;
 }
@@ -129,8 +129,8 @@
 .newPrice {
   font-size: 3rem;
   font-weight: bold;
-  color: #ffd700;
-  text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+  color: var(--brand-color, #ffd700);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--brand-color, #ffd700) 50%, transparent);
 }
 
 .discountBadge {
@@ -163,7 +163,7 @@
 
 .ctaButton:hover {
   transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 15px 25px rgba(124, 58, 237, 0.5);
+  box-shadow: 0 15px 25px color-mix(in srgb, var(--brand-color, #7c3aed) 50%, transparent);
 }
 
 .guaranteeTag {
@@ -205,12 +205,12 @@
   z-index: 5;
   background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(8px);
-  color: #ffd700;
+  color: var(--brand-color, #ffd700);
   padding: 0.4rem 1rem;
   border-radius: 20px;
   font-size: 0.85rem;
   font-weight: bold;
-  border: 1px solid rgba(255, 215, 0, 0.3);
+  border: 1px solid color-mix(in srgb, var(--brand-color, #ffd700) 35%, transparent);
 }
 
 .productImage {
@@ -229,7 +229,7 @@
   transform: translate(-50%, -50%);
   width: 130%;
   height: 130%;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.35) 0%, transparent 70%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand-color, #8b5cf6) 35%, transparent) 0%, transparent 70%);
   z-index: 1;
   filter: blur(25px);
   pointer-events: none;
@@ -256,7 +256,7 @@
 }
 
 .navBtn:hover {
-  background: rgba(139, 92, 246, 0.8);
+  background: color-mix(in srgb, var(--brand-color, #8b5cf6) 80%, transparent);
   transform: translateY(-50%) scale(1.1);
 }
 
@@ -299,12 +299,12 @@
 
 .thumbBtn:hover {
   transform: translateY(-3px);
-  border-color: rgba(139, 92, 246, 0.6);
+  border-color: color-mix(in srgb, var(--brand-color, #8b5cf6) 60%, transparent);
 }
 
 .activeThumb {
-  border-color: #ffd700 !important;
-  box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+  border-color: var(--brand-color, #ffd700) !important;
+  box-shadow: 0 0 15px color-mix(in srgb, var(--brand-color, #ffd700) 40%, transparent);
   transform: translateY(-3px);
 }
 

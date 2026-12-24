@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getProductConfig } from '@/config/getProduct';
+import { getProductBySlug, getProductConfig } from '@/config/getProduct';
 
 const PHONE_PATTERN = /^(?:0[567]\d{8}|\+?213[567]\d{8})$/;
 const MAX_BODY_BYTES = 16 * 1024;
@@ -9,7 +9,6 @@ function errorResponse(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  const productConfig = await getProductConfig();
   const contentLength = Number(request.headers.get('content-length') || 0);
   if (contentLength > MAX_BODY_BYTES) {
     return errorResponse('حجم بيانات الطلب أكبر من المسموح.', 413);
@@ -29,19 +28,24 @@ export async function POST(request: Request) {
   const input = body as Record<string, unknown>;
 
   // Quietly discard bot submissions caught by the form honeypot.
-  if (typeof input.website === "string" && input.website.trim()) {
+  if (typeof input.website === 'string' && input.website.trim()) {
     return NextResponse.json({ success: true, persisted: false });
   }
+  const slug = typeof input.slug === 'string' ? input.slug : '';
+  const productConfig = slug ? await getProductBySlug(slug) : await getProductConfig();
+  if (!productConfig) return errorResponse('المنتج غير موجود.', 404);
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   const phone = typeof input.phone === 'string' ? input.phone.replace(/[\s()-]/g, '') : '';
   const city = typeof input.city === 'string' ? input.city.trim() : '';
+  const address = typeof input.address === 'string' ? input.address.trim() : '';
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
   const quantity = Number(input.qty);
 
   if (!name || name.length > 120 || !PHONE_PATTERN.test(phone) ||
-      !productConfig.cities.includes(city) || !Number.isInteger(quantity) ||
-      quantity < 1 || quantity > productConfig.maxQty || notes.length > 1000) {
-    return errorResponse('تحقق من الاسم ورقم الهاتف والمدينة والكمية والملاحظات.', 400);
+      !productConfig.cities.includes(city) || address.length > 300 ||
+      !Number.isInteger(quantity) || quantity < 1 || quantity > productConfig.maxQty ||
+      notes.length > 1000) {
+    return errorResponse('تحقق من الاسم ورقم الهاتف والمدينة والعنوان والكمية والملاحظات.', 400);
   }
 
   // Never trust product, price, total, date, or status sent by the browser.
@@ -50,6 +54,7 @@ export async function POST(request: Request) {
     name,
     phone,
     city,
+    address,
     product: productConfig.name,
     price: productConfig.price,
     qty: quantity,
@@ -63,12 +68,14 @@ export async function POST(request: Request) {
     // WhatsApp remains available, but be explicit that nothing was persisted.
     return NextResponse.json({ success: true, persisted: false });
   }
+  const accessToken = process.env.GOOGLE_SHEET_ACCESS_TOKEN;
+  if (!accessToken) return errorResponse('إعداد حفظ الطلبات غير مكتمل على الخادم.', 503);
 
   try {
     const response = await fetch(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(order),
+      body: JSON.stringify({ ...order, sheetTab: productConfig.sheet_tab, token: accessToken }),
       signal: AbortSignal.timeout(8000),
       cache: 'no-store',
     });
@@ -83,7 +90,11 @@ export async function POST(request: Request) {
       return errorResponse('لم يؤكد جدول الطلبات حفظ الطلب. أعد المحاولة أو أكمل عبر واتساب.', 502);
     }
 
-    return NextResponse.json({ success: true, persisted: true });
+    const orderId = typeof (result as { orderId?: unknown }).orderId === 'string'
+      ? (result as { orderId: string }).orderId
+      : undefined;
+
+    return NextResponse.json({ success: true, persisted: true, ...(orderId ? { orderId } : {}) });
   } catch {
     return errorResponse('تعذر الاتصال بخدمة حفظ الطلبات. أعد المحاولة أو أكمل عبر واتساب.', 502);
   }
