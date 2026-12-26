@@ -19,12 +19,15 @@ export type OrderData = {
   date: string;
 };
 
+const resolvedTemplateId = productData.template_id || 'storedz';
+const resolvedThemeColor = productData.theme_color || (resolvedTemplateId === 'cosmetics' ? '#6E8F78' : '#0f766e');
+
 const productConfig = {
   ...productData,
-  slug: '',
-  template_id: 'storedz',
-  theme_color: '#0f766e',
-  sheet_tab: 'Orders',
+  slug: productData.slug || '',
+  template_id: resolvedTemplateId,
+  theme_color: resolvedThemeColor,
+  sheet_tab: productData.sheet_tab || 'Orders',
   testimonials: productData.testimonials as Array<{ name: string; rating: number; text: string; city: string }>,
 
   // قالب رسالة الواتساب - يُستخدم عند التأكيد عبر واتساب
