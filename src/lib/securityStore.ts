@@ -19,9 +19,10 @@ function supabaseServerConfig() {
 }
 
 function supabaseHeaders(key: string, extra: Record<string, string> = {}) {
+  const isJwt = key.split('.').length === 3;
   return {
     apikey: key,
-    Authorization: `Bearer ${key}`,
+    ...(isJwt ? { Authorization: `Bearer ${key}` } : {}),
     'Content-Type': 'application/json',
     ...extra,
   };
@@ -124,7 +125,10 @@ export async function checkServerBlacklist({ phone }: { phone: string }): Promis
       `${sb.url}/rest/v1/security_blacklist?phone=eq.${encodeURIComponent(cleanPhone)}&select=phone,reason&limit=1`,
       { headers: supabaseHeaders(sb.key), signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS), cache: 'no-store' },
     );
-    if (!res.ok) throw new Error(`Blacklist lookup failed (HTTP ${res.status})`);
+    if (!res.ok) {
+      console.warn(`[anti-fraud] Blacklist lookup failed: HTTP ${res.status}`);
+      throw new Error(`Blacklist lookup failed (HTTP ${res.status})`);
+    }
     const rows = (await res.json().catch(() => null)) as Array<{ phone?: string; reason?: string }> | null;
     if (rows?.[0]) {
       return { blocked: true, reason: rows[0].reason || 'الرقم مدرج في القائمة السوداء اليدوية' };
