@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
+import ReviewScreenshots from '@/components/ReviewScreenshots';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import { useOrderSecurity } from '@/hooks/useOrderSecurity';
 import styles from './CosmeticsTemplate.module.css';
@@ -516,6 +517,9 @@ export default function CosmeticsTemplate() {
             </ol>
           </section>
         )}
+
+        {/* Authentic Customer Message Screenshots Gallery (Does not alter star ratings) */}
+        <ReviewScreenshots embedded />
 
         {/* Optional Verified Customer Testimonials (Only rendered when real items exist) */}
         {testimonials.length > 0 && (

@@ -44,6 +44,7 @@ const productConfig = {
   },
   shippingSettings: DEFAULT_SHIPPING_SETTINGS as StoreShippingSettings,
   testimonials: productData.testimonials as Array<{ name: string; rating: number; text: string; city: string }>,
+  reviewScreenshots: ((productData as { reviewScreenshots?: Array<{ id: string; src: string; alt?: string; published?: boolean; consentConfirmed?: boolean; consentConfirmedAt?: string }> }).reviewScreenshots || []),
 
   // قالب رسالة الواتساب - يُستخدم عند التأكيد عبر واتساب
   whatsappMessage: (order: OrderData) => {

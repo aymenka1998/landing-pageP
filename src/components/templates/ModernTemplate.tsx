@@ -2,6 +2,7 @@ import Hero from '@/components/Hero';
 import ProductGallery from '@/components/ProductGallery';
 import Features from '@/components/Features';
 import HowItWorks from '@/components/HowItWorks';
+import ReviewScreenshots from '@/components/ReviewScreenshots';
 import FAQ from '@/components/FAQ';
 import OrderForm from '@/components/OrderForm';
 import Footer from '@/components/Footer';
@@ -15,6 +16,7 @@ export default function ModernTemplate() {
       <ProductGallery />
       <OrderForm />
       <HowItWorks />
+      <ReviewScreenshots />
       <FAQ />
       <Footer />
       <FloatingWhatsApp />

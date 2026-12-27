@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
+import ReviewScreenshots from '@/components/ReviewScreenshots';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import { useOrderSecurity } from '@/hooks/useOrderSecurity';
 import styles from './StoredzTemplate.module.css';
@@ -702,6 +703,9 @@ export default function StoredzTemplate() {
             </div>
           </section>
         )}
+
+        {/* Authentic Customer Message Screenshots Gallery (Does not alter star ratings) */}
+        <ReviewScreenshots embedded />
 
         {/* Testimonials Section */}
         {testimonials.length > 0 && (
