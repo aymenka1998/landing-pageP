@@ -124,6 +124,7 @@ export function normalizePhone(raw: unknown): string {
   if (digits.startsWith('00213') && digits.length === 14) return '0' + digits.slice(5);
   if (digits.startsWith('2130') && digits.length === 13) return '0' + digits.slice(4);
   if (digits.startsWith('213') && digits.length === 12) return '0' + digits.slice(3);
+  if (digits.length === 9 && /^[567]\d{8}$/.test(digits)) return '0' + digits;
   return digits;
 }
 
