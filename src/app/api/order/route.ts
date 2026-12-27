@@ -16,6 +16,8 @@ import {
   saveQuarantinedOrder,
 } from '@/lib/securityStore';
 
+export const maxDuration = 30;
+
 const NORMALIZED_PHONE_PATTERN = /^0[567]\d{8}$/;
 const MAX_BODY_BYTES = 16 * 1024;
 const CONVERSION_COOKIE_NAME = 'sdz_conv';
@@ -217,7 +219,7 @@ export async function POST(request: Request) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...order, sheetTab: productConfig.sheet_tab, token: accessToken }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(15000),
       cache: 'no-store',
     });
 
@@ -227,6 +229,9 @@ export async function POST(request: Request) {
 
     const result: unknown = await response.json().catch(() => null);
     if (!result || typeof result !== 'object' || (result as { success?: unknown }).success !== true) {
+      if (result && typeof result === 'object' && (result as { duplicate?: unknown }).duplicate === true) {
+        return errorResponse('تم استلام هذا الطلب مسبقاً بنجاح، سنتواصل معك قريباً للتأكيد.', 409);
+      }
       return errorResponse('لم يؤكد جدول الطلبات حفظ الطلب. أعد المحاولة أو أكمل عبر واتساب.', 502);
     }
 
@@ -247,20 +252,21 @@ export async function POST(request: Request) {
     );
 
     // Issue short-lived HttpOnly conversion receipt cookie ONLY for accepted & persisted orders.
-    // /thank-you verifies this server-side before firing Meta/TikTok Pixel Lead event.
+    // SameSite=Lax + Path=/ ensures compatibility inside TikTok/Facebook/Instagram in-app WebViews.
     if (hmacSecretForCookie) {
       const cookieVal = createConversionCookieValue({
         secret: hmacSecretForCookie,
         orderId,
         product: productConfig.name,
+        value: total,
       });
       if (cookieVal) {
         jsonResponse.cookies.set(CONVERSION_COOKIE_NAME, cookieVal, {
           httpOnly: true,
-          sameSite: 'strict',
+          sameSite: 'lax',
           secure: process.env.NODE_ENV === 'production',
-          path: '/thank-you',
-          maxAge: 90,
+          path: '/',
+          maxAge: 300,
         });
       }
     }

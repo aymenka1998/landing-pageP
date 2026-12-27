@@ -65,8 +65,11 @@ export default function OrderForm() {
   const validate = () => {
     const newErrors: typeof errors = {};
     if (!formData.name.trim()) newErrors.name = 'الاسم مطلوب';
-    const phone = formData.phone.replace(/[\s()-]/g, '');
-    if (!/^(?:0[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً';
+    const phone = formData.phone
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .replace(/[\s().-]/g, '');
+    if (!/^(?:0?[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً';
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > productConfig.maxQty) {
       newErrors.qty = `الكمية من 1 إلى ${productConfig.maxQty}`;
     }

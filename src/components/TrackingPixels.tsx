@@ -6,6 +6,8 @@ import { useProductConfig } from '@/config/ProductConfigProvider';
 type PixelParams = {
   content_name: string;
   content_type: 'product';
+  value?: number;
+  currency?: string;
 };
 
 type MetaPixel = ((...args: unknown[]) => void) & {
@@ -107,21 +109,56 @@ function initializeTikTokPixel(id: string) {
   }
 }
 
-export function trackLead({ product }: { product: string }) {
-  const params: PixelParams = { content_name: product, content_type: 'product' };
+export function trackLead({
+  product,
+  value,
+  currency = 'DZD',
+}: {
+  product: string;
+  value?: number;
+  currency?: string;
+}) {
+  const params: PixelParams = {
+    content_name: product,
+    content_type: 'product',
+    ...(Number.isFinite(Number(value)) && Number(value) > 0 ? { value: Math.round(Number(value)), currency } : {}),
+  };
   window.fbq?.('track', 'Lead', params);
   window.ttq?.track('Lead', params);
 }
 
-export default function TrackingPixels() {
+export function trackViewContent({
+  product,
+  value,
+  currency = 'DZD',
+}: {
+  product: string;
+  value?: number;
+  currency?: string;
+}) {
+  const params: PixelParams = {
+    content_name: product,
+    content_type: 'product',
+    ...(Number.isFinite(Number(value)) && Number(value) > 0 ? { value: Math.round(Number(value)), currency } : {}),
+  };
+  window.fbq?.('track', 'ViewContent', params);
+  window.ttq?.track('ViewContent', params);
+}
+
+export default function TrackingPixels({ fireViewContent = true }: { fireViewContent?: boolean } = {}) {
   const config = useProductConfig();
   const metaPixelId = config.tracking?.metaPixelId?.trim() || '';
   const tiktokPixelId = config.tracking?.tiktokPixelId?.trim() || '';
 
   useEffect(() => {
-    if (/^\d{5,30}$/.test(metaPixelId)) initializeMetaPixel(metaPixelId);
-    if (/^[A-Za-z0-9_-]{5,64}$/.test(tiktokPixelId)) initializeTikTokPixel(tiktokPixelId);
-  }, [metaPixelId, tiktokPixelId]);
+    const hasMeta = /^\d{5,30}$/.test(metaPixelId);
+    const hasTikTok = /^[A-Za-z0-9_-]{5,64}$/.test(tiktokPixelId);
+    if (hasMeta) initializeMetaPixel(metaPixelId);
+    if (hasTikTok) initializeTikTokPixel(tiktokPixelId);
+    if (fireViewContent && (hasMeta || hasTikTok) && config.name) {
+      trackViewContent({ product: config.name, value: Number(config.price) || undefined, currency: 'DZD' });
+    }
+  }, [metaPixelId, tiktokPixelId, fireViewContent, config.name, config.price]);
 
   return null;
 }

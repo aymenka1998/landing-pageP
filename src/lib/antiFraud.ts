@@ -217,11 +217,13 @@ export function createConversionCookieValue({
   secret,
   orderId,
   product,
+  value = 0,
   now = Date.now(),
 }: {
   secret: string;
   orderId: string;
   product: string;
+  value?: number;
   now?: number;
 }): string {
   const key = String(secret || '').trim();
@@ -229,7 +231,8 @@ export function createConversionCookieValue({
   const payload = {
     id: String(orderId || '').slice(0, 80),
     p: String(product || '').slice(0, 120),
-    exp: now + 90_000,
+    v: Number.isFinite(Number(value)) ? Math.round(Number(value)) : 0,
+    exp: now + 300_000,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto.createHmac('sha256', `conv:${key}`).update(encoded).digest('base64url');
@@ -244,7 +247,7 @@ export function verifyConversionCookieValue({
   value: string;
   secret: string;
   now?: number;
-}): { valid: boolean; orderId?: string; product?: string } {
+}): { valid: boolean; orderId?: string; product?: string; value?: number } {
   const key = String(secret || '').trim();
   if (!key || typeof value !== 'string' || !value.includes('.')) return { valid: false };
   const [encoded, sig] = value.split('.');
@@ -255,12 +258,13 @@ export function verifyConversionCookieValue({
     const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
       id?: string;
       p?: string;
+      v?: number;
       exp?: number;
     };
     if (!Number.isFinite(Number(payload.exp)) || Number(payload.exp) < now) {
       return { valid: false };
     }
-    return { valid: true, orderId: payload.id || '', product: payload.p || '' };
+    return { valid: true, orderId: payload.id || '', product: payload.p || '', value: Number(payload.v || 0) };
   } catch {
     return { valid: false };
   }

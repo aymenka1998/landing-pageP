@@ -63,7 +63,7 @@ export default async function ThankYou({
 
   // Verify server-issued HttpOnly conversion cookie before firing Meta/TikTok Pixel Lead event.
   // Quarantined orders NEVER receive this cookie, so pixels never fire for blocked orders.
-  let verifiedConversion: { valid: boolean; orderId?: string; product?: string } = { valid: false };
+  let verifiedConversion: { valid: boolean; orderId?: string; product?: string; value?: number } = { valid: false };
   try {
     const cookieStore = await cookies();
     const rawCookie = cookieStore.get('sdz_conv')?.value || '';
@@ -84,10 +84,11 @@ export default async function ThankYou({
     <div className={styles.thankYouWrapper} style={wrapperStyle}>
       {verifiedConversion.valid && (
         <ProductConfigProvider initialConfig={initialConfig}>
-          <TrackingPixels />
+          <TrackingPixels fireViewContent={false} />
           <ThankYouLeadTracker
             product={verifiedConversion.product || productConfig.name}
             orderId={verifiedConversion.orderId || ''}
+            value={verifiedConversion.value || total}
           />
         </ProductConfigProvider>
       )}

@@ -120,6 +120,10 @@ export async function checkServerBlacklist({ phone }: { phone: string }): Promis
   if (!cleanPhone) return { blocked: false };
 
   const sb = supabaseServerConfig();
+  if (process.env.PRODUCT_CONFIG_SOURCE === 'supabase' && !sb.enabled) {
+    console.error('[anti-fraud] SUPABASE_SECRET_KEY is missing in product-landing environment.');
+    throw new Error('SUPABASE_SECRET_KEY missing');
+  }
   if (sb.enabled) {
     const res = await fetch(
       `${sb.url}/rest/v1/security_blacklist?phone=eq.${encodeURIComponent(cleanPhone)}&select=phone,reason&limit=1`,

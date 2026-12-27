@@ -6,9 +6,11 @@ import { trackLead } from './TrackingPixels';
 export default function ThankYouLeadTracker({
   product,
   orderId,
+  value,
 }: {
   product: string;
   orderId: string;
+  value?: number;
 }) {
   const firedRef = useRef(false);
 
@@ -22,8 +24,8 @@ export default function ThankYouLeadTracker({
         sessionStorage.setItem(key, '1');
       }
     } catch {}
-    trackLead({ product });
-  }, [product, orderId]);
+    trackLead({ product, value, currency: 'DZD' });
+  }, [product, orderId, value]);
 
   return null;
 }

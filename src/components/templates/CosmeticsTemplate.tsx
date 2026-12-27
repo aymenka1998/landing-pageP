@@ -167,8 +167,11 @@ export default function CosmeticsTemplate() {
   const validate = () => {
     const newErrors: typeof errors = {};
     if (!formData.name.trim()) newErrors.name = 'الاسم الكامل مطلوب';
-    const phone = formData.phone.replace(/[\s()-]/g, '');
-    if (!/^(?:0[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) {
+    const phone = formData.phone
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .replace(/[\s().-]/g, '');
+    if (!/^(?:0?[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) {
       newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً (يبدأ بـ 05 أو 06 أو 07)';
     }
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > maxQty) {
