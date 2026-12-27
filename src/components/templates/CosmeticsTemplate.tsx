@@ -6,9 +6,26 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
+import { resolveKitContents } from '@/lib/kitContents';
 import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
 import ReviewScreenshots from '@/components/ReviewScreenshots';
 import TurnstileWidget from '@/components/TurnstileWidget';
+import {
+  ArrowDownIcon,
+  BanknoteIcon,
+  CheckIcon,
+  ChevronLeftIcon,
+  FeatureIcon,
+  KitItemIcon,
+  LockIcon,
+  MinusIcon,
+  PackageIcon,
+  PhoneCallIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  StarIcon,
+  TruckIcon,
+} from '@/components/Icons';
 import { useOrderSecurity } from '@/hooks/useOrderSecurity';
 import styles from './CosmeticsTemplate.module.css';
 
@@ -96,10 +113,12 @@ export default function CosmeticsTemplate() {
   const total = subtotal + pricing.shippingFee;
   const totalOld = formData.qty * oldPrice;
   const totalSavings = unitSavings * formData.qty;
+  const isProductAlwaysFreeShipping = productConfig.shipping?.mode === 'free';
 
   const features = Array.isArray(productConfig.features)
     ? productConfig.features.filter((item) => item && (item.title?.trim() || item.description?.trim()))
     : [];
+  const kitItems = resolveKitContents(productConfig);
   const steps = Array.isArray(productConfig.steps)
     ? productConfig.steps.filter((item) => item && (item.title?.trim() || item.description?.trim()))
     : [];
@@ -125,7 +144,7 @@ export default function CosmeticsTemplate() {
         const entry = entries[0];
         setShowStickyBar(!entry.isIntersecting);
       },
-      { threshold: 0.15 },
+      { threshold: 0.05 },
     );
 
     observer.observe(target);
@@ -265,16 +284,13 @@ export default function CosmeticsTemplate() {
 
   return (
     <div className={styles.wrapper}>
-      {/* 1. Compact Top Trust Bar (Warm Alabaster, Single-Line Editorial) */}
+      {/* 1. Compact Top Trust Bar */}
       <header className={styles.topBar}>
         <div className={styles.topBarInner}>
           <span className={styles.brandName}>{storeName}</span>
           <div className={styles.topBarMeta}>
             <span className={styles.topBarItem}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
+              <ShieldCheckIcon size={14} />
               <span>الدفع عند الاستلام</span>
             </span>
             <span className={styles.topBarDivider} aria-hidden="true" />
@@ -284,16 +300,10 @@ export default function CosmeticsTemplate() {
       </header>
 
       <div className={styles.container}>
-        {/* 2. Hero & Media Gallery (Above the Fold) */}
+        {/* 2. Hero & Media Gallery (Above the Fold on Mobile 390x844) */}
         <section className={styles.heroGrid} aria-label="عرض المنتج والتفاصيل الأساسية">
           <div className={styles.galleryColumn}>
             <div className={styles.mainImageFrame}>
-              <span className={styles.authenticBadge}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                أصلي 100%
-              </span>
               {currentImage.title && (
                 <span className={styles.imageLabelPill}>{currentImage.title}</span>
               )}
@@ -302,7 +312,7 @@ export default function CosmeticsTemplate() {
                 src={currentImage.src}
                 alt={currentImage.title || productConfig.name}
                 fill
-                sizes="(max-width: 960px) 100vw, 520px"
+                sizes="(max-width: 960px) 100vw, 480px"
                 priority
                 className={styles.mainImage}
               />
@@ -324,7 +334,7 @@ export default function CosmeticsTemplate() {
                       src={img.src}
                       alt={img.title || productConfig.name}
                       fill
-                      sizes="72px"
+                      sizes="64px"
                       className={styles.thumbImg}
                     />
                   </button>
@@ -339,13 +349,13 @@ export default function CosmeticsTemplate() {
 
           <div className={styles.heroContent}>
             <div className={styles.metaPillsRow}>
+              <span className={styles.availabilityPill}>
+                <span className={styles.availabilityDot} aria-hidden="true" />
+                متوفر حالياً
+              </span>
               {productType && (
                 <span className={styles.categoryEyebrow}>{productType}</span>
               )}
-              <span className={styles.availabilityPill}>
-                <span className={styles.availabilityDot} aria-hidden="true" />
-                متوفر حالياً في المخزون
-              </span>
               {productBadge && (
                 <span className={styles.subtleNotePill}>{productBadge}</span>
               )}
@@ -367,23 +377,48 @@ export default function CosmeticsTemplate() {
                     {formatPrice(oldPrice)} {displayCurrency}
                   </span>
                 )}
-                {hasDiscount && (
-                  <span className={styles.mutedDiscountPill}>
-                    وفر {formatPrice(unitSavings)} {displayCurrency}
-                  </span>
-                )}
+                <span className={styles.deliveryTag}>
+                  {isProductAlwaysFreeShipping ? 'توصيل مجاني' : '+ التوصيل'}
+                </span>
               </div>
 
-              <div className={styles.shippingLine}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="1" y="3" width="15" height="13" rx="1.5" />
-                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-                  <circle cx="5.5" cy="18.5" r="2.2" />
-                  <circle cx="18.5" cy="18.5" r="2.2" />
-                </svg>
-                <span>{guaranteeText || `${shippingCoverage} • الدفع عند الاستلام`}</span>
+              <div className={styles.priceMetaRow}>
+                {hasDiscount && (
+                  <span className={styles.savingsPill}>
+                    وفّر {formatPrice(unitSavings)} {displayCurrency}
+                  </span>
+                )}
+                <span className={styles.shippingLine}>
+                  <TruckIcon size={15} />
+                  <span>{guaranteeText || `${shippingCoverage} • الدفع عند الاستلام`}</span>
+                </span>
               </div>
             </div>
+
+            {kitItems.length > 0 && (
+              <div className={styles.kitBlock} aria-label="محتوى الطقم">
+                <div className={styles.kitHeader}>
+                  <span className={styles.kitHeaderTitle}>
+                    <PackageIcon size={16} />
+                    <span>محتوى الطقم</span>
+                  </span>
+                  <span className={styles.kitCount}>{kitItems.length} منتجات</span>
+                </div>
+                <ul className={styles.kitList}>
+                  {kitItems.map((item, idx) => (
+                    <li key={`${item.name}-${idx}`} className={styles.kitItem}>
+                      <span className={styles.kitItemNameWrap}>
+                        <span className={styles.kitItemIcon} aria-hidden="true">
+                          <KitItemIcon name={item.name} index={idx} size={15} />
+                        </span>
+                        <span className={styles.kitItemName}>{item.name}</span>
+                      </span>
+                      {item.volume && <span className={styles.kitItemVolume}>{item.volume}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {productConfig.description && (
               <p className={styles.productDescription}>{productConfig.description}</p>
@@ -395,41 +430,21 @@ export default function CosmeticsTemplate() {
                 onClick={scrollToOrderForm}
                 className={styles.heroCtaBtn}
               >
-                <span>اطلب الآن — {formatPrice(total)} {displayCurrency}</span>
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 5v14" />
-                  <path d="m19 12-7 7-7-7" />
-                </svg>
+                <span>اطلب الآن</span>
+                <ArrowDownIcon size={18} />
               </button>
               <p className={styles.heroActionNote}>
-                بدون دفع مسبق • يتم تأكيد طلبك هاتفياً قبل الشحن
+                الدفع عند الاستلام • يتم تأكيد طلبك هاتفياً قبل الشحن
               </p>
             </div>
           </div>
         </section>
 
-        {/* 3. Authenticity & Reassurance Strip */}
-        <section className={styles.reassuranceStrip} aria-label="ضمانات الجودة والتوصيل">
+        {/* 3. Reassurance Strip */}
+        <section className={styles.reassuranceStrip} aria-label="مزايا الطلب والتوصيل">
           <div className={styles.reassuranceItem}>
             <div className={styles.reassuranceIcon} aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-            </div>
-            <div>
-              <h2 className={styles.reassuranceTitle}>منتج أصلي 100%</h2>
-              <p className={styles.reassuranceDesc}>جودة موثوقة ومطابقة للوصف</p>
-            </div>
-          </div>
-
-          <div className={styles.reassuranceItem}>
-            <div className={styles.reassuranceIcon} aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="6" width="20" height="12" rx="2" />
-                <circle cx="12" cy="12" r="2.2" />
-                <path d="M6 12h.01M18 12h.01" />
-              </svg>
+              <BanknoteIcon size={20} />
             </div>
             <div>
               <h2 className={styles.reassuranceTitle}>الدفع عند الاستلام</h2>
@@ -439,35 +454,36 @@ export default function CosmeticsTemplate() {
 
           <div className={styles.reassuranceItem}>
             <div className={styles.reassuranceIcon} aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                <line x1="12" y1="22.08" x2="12" y2="12" />
-              </svg>
-            </div>
-            <div>
-              <h2 className={styles.reassuranceTitle}>تغليف آمن ومحكم</h2>
-              <p className={styles.reassuranceDesc}>حماية كاملة للعبوة أثناء الشحن</p>
-            </div>
-          </div>
-
-          <div className={styles.reassuranceItem}>
-            <div className={styles.reassuranceIcon} aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="1" y="3" width="15" height="13" rx="1.5" />
-                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-                <circle cx="5.5" cy="18.5" r="2.2" />
-                <circle cx="18.5" cy="18.5" r="2.2" />
-              </svg>
+              <TruckIcon size={20} />
             </div>
             <div>
               <h2 className={styles.reassuranceTitle}>توصيل سريع</h2>
               <p className={styles.reassuranceDesc}>{shippingCoverage}</p>
             </div>
           </div>
+
+          <div className={styles.reassuranceItem}>
+            <div className={styles.reassuranceIcon} aria-hidden="true">
+              <PhoneCallIcon size={20} />
+            </div>
+            <div>
+              <h2 className={styles.reassuranceTitle}>تأكيد هاتفي</h2>
+              <p className={styles.reassuranceDesc}>نتواصل معك لتأكيد العنوان قبل الإرسال</p>
+            </div>
+          </div>
+
+          <div className={styles.reassuranceItem}>
+            <div className={styles.reassuranceIcon} aria-hidden="true">
+              <PackageIcon size={20} />
+            </div>
+            <div>
+              <h2 className={styles.reassuranceTitle}>تغليف آمن ومحكم</h2>
+              <p className={styles.reassuranceDesc}>حماية العبوات بعناية أثناء الشحن</p>
+            </div>
+          </div>
         </section>
 
-        {/* 4. Optional Feature / Ingredient / Benefit Blocks */}
+        {/* 4. Product Benefits & Details */}
         {features.length > 0 && (
           <section className={styles.editorialSection} aria-label="أبرز الفوائد والمزايا">
             <div className={styles.sectionHeader}>
@@ -482,7 +498,12 @@ export default function CosmeticsTemplate() {
               {features.map((feature, index) => (
                 <article key={index} className={styles.featureCard}>
                   <div className={styles.featureIconBadge} aria-hidden="true">
-                    {feature.icon?.trim() || '✦'}
+                    <FeatureIcon
+                      title={feature.title}
+                      description={feature.description}
+                      index={index}
+                      size={20}
+                    />
                   </div>
                   <div className={styles.featureBody}>
                     {feature.title && <h3 className={styles.featureTitle}>{feature.title}</h3>}
@@ -494,12 +515,12 @@ export default function CosmeticsTemplate() {
           </section>
         )}
 
-        {/* 5. Optional Steps Section (How to Use / Routine / Order Steps from Product Data) */}
+        {/* 5. Steps Section */}
         {steps.length > 0 && (
-          <section className={styles.stepsSection} aria-label="الخطوات والإرشادات">
+          <section className={styles.stepsSection} aria-label="خطوات الطلب">
             <div className={styles.sectionHeader}>
               <span className={styles.sectionEyebrow}>خطوة بخطوة</span>
-              <h2 className={styles.sectionTitle}>طريقة الاستفادة والطلب</h2>
+              <h2 className={styles.sectionTitle}>طريقة الطلب والاستلام</h2>
             </div>
 
             <ol className={styles.stepsGrid}>
@@ -518,10 +539,10 @@ export default function CosmeticsTemplate() {
           </section>
         )}
 
-        {/* Authentic Customer Message Screenshots Gallery (Does not alter star ratings) */}
+        {/* Authentic Customer Message Screenshots Gallery (only renders when real screenshots exist) */}
         <ReviewScreenshots embedded />
 
-        {/* Optional Verified Customer Testimonials (Only rendered when real items exist) */}
+        {/* Optional Customer Testimonials (only rendered when real items exist in product data) */}
         {testimonials.length > 0 && (
           <section className={styles.editorialSection} aria-label="آراء العملاء">
             <div className={styles.sectionHeader}>
@@ -535,7 +556,9 @@ export default function CosmeticsTemplate() {
                 return (
                   <article key={idx} className={styles.testimonialCard}>
                     <div className={styles.testimonialStars} aria-label={`تقييم ${rating} من 5`}>
-                      {'★'.repeat(rating)}{'☆'.repeat(5 - rating)}
+                      {Array.from({ length: 5 }, (_, starIdx) => (
+                        <StarIcon key={starIdx} size={15} filled={starIdx < rating} />
+                      ))}
                     </div>
                     <p className={styles.testimonialText}>{item.text}</p>
                     <div className={styles.testimonialMeta}>
@@ -571,7 +594,7 @@ export default function CosmeticsTemplate() {
                     >
                       <span>{item.question}</span>
                       <span className={styles.faqIcon} aria-hidden="true">
-                        {isOpen ? '−' : '+'}
+                        {isOpen ? <MinusIcon size={15} /> : <PlusIcon size={15} />}
                       </span>
                     </button>
                     <div id={`cosmetics-faq-${idx}`} className={styles.faqPanel} hidden={!isOpen}>
@@ -589,7 +612,7 @@ export default function CosmeticsTemplate() {
           <div className={styles.checkoutCard}>
             <div className={styles.checkoutHeader}>
               <span className={styles.checkoutEyebrow}>الدفع عند الاستلام</span>
-              <h2 className={styles.checkoutTitle}>اطلب {productConfig.name} الآن</h2>
+              <h2 className={styles.checkoutTitle}>اطلب {productConfig.name}</h2>
               <p className={styles.checkoutSubtitle}>
                 املأ بياناتك أدناه وسنتواصل معك هاتفياً لتأكيد الطلب قبل الإرسال
               </p>
@@ -681,7 +704,7 @@ export default function CosmeticsTemplate() {
                 currency={displayCurrency}
               />
 
-              {/* Clean Quantity Stepper + Optional Notes Toggle */}
+              {/* Quantity Stepper + Optional Notes Toggle */}
               <div className={styles.qtyNotesRow}>
                 <div className={styles.qtyGroup}>
                   <span className={styles.label}>الكمية</span>
@@ -693,7 +716,7 @@ export default function CosmeticsTemplate() {
                       aria-label="إنقاص الكمية"
                       className={styles.stepperBtn}
                     >
-                      −
+                      <MinusIcon size={16} />
                     </button>
                     <input
                       id="order-quantity"
@@ -713,7 +736,7 @@ export default function CosmeticsTemplate() {
                       aria-label="زيادة الكمية"
                       className={styles.stepperBtn}
                     >
-                      +
+                      <PlusIcon size={16} />
                     </button>
                   </div>
                   {errors.qty && <span id="order-quantity-error" className={styles.errorText}>{errors.qty}</span>}
@@ -724,7 +747,7 @@ export default function CosmeticsTemplate() {
                   onClick={() => setShowNotes((v) => !v)}
                   className={styles.notesToggleBtn}
                 >
-                  {showNotes ? 'إخفاء الملاحظات −' : '+ إضافة ملاحظة (اختياري)'}
+                  {showNotes ? 'إخفاء الملاحظات' : 'إضافة ملاحظة (اختياري)'}
                 </button>
               </div>
 
@@ -746,8 +769,8 @@ export default function CosmeticsTemplate() {
               {/* Live Order Summary */}
               <div className={styles.summaryBox} aria-live="polite">
                 <div className={styles.summaryRow}>
-                  <span>سعر الوحدة × {formData.qty}</span>
-                  <span>{formatPrice(price)} × {formData.qty} {displayCurrency}</span>
+                  <span>سعر المنتج (×{formData.qty})</span>
+                  <strong>{formatPrice(subtotal)} {displayCurrency}</strong>
                 </div>
                 {hasDiscount && totalSavings > 0 && (
                   <div className={styles.summaryRow}>
@@ -757,9 +780,9 @@ export default function CosmeticsTemplate() {
                 )}
                 <div className={styles.summaryRow}>
                   <span>سعر التوصيل ({pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})</span>
-                  <span>
+                  <strong>
                     {pricing.isFreeShipping ? 'مجاني' : `${formatPrice(pricing.shippingFee)} ${displayCurrency}`}
-                  </span>
+                  </strong>
                 </div>
                 <div className={styles.summaryRow}>
                   <span>طريقة الدفع</span>
@@ -788,9 +811,7 @@ export default function CosmeticsTemplate() {
                 {status === 'idle' && (
                   <>
                     <span>تأكيد الطلب — {formatPrice(total)} {displayCurrency}</span>
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
+                    <ChevronLeftIcon size={18} />
                   </>
                 )}
                 {status === 'loading' && (
@@ -799,7 +820,12 @@ export default function CosmeticsTemplate() {
                     <span>جارٍ تسجيل طلبك...</span>
                   </>
                 )}
-                {status === 'success' && <span>✓ تم تسجيل طلبك بنجاح! جارٍ التحويل...</span>}
+                {status === 'success' && (
+                  <>
+                    <CheckIcon size={18} />
+                    <span>تم تسجيل طلبك بنجاح! جارٍ التحويل...</span>
+                  </>
+                )}
                 {status === 'error' && <span>إعادة المحاولة لتأكيد الطلب</span>}
               </button>
 
@@ -825,14 +851,15 @@ export default function CosmeticsTemplate() {
               )}
 
               <p className={styles.privacyNote}>
-                بياناتك تُستخدم حصرياً لتأكيد الطلب وترتيب التوصيل.
+                <LockIcon size={14} />
+                <span>بياناتك تُستخدم حصرياً لتأكيد الطلب وترتيب التوصيل.</span>
               </p>
             </form>
           </div>
         </section>
       </div>
 
-      {/* Minimal Calm Editorial Footer */}
+      {/* Minimal Legal Footer */}
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <span>© {currentYear} {storeName}. جميع الحقوق محفوظة.</span>
@@ -840,18 +867,15 @@ export default function CosmeticsTemplate() {
         </div>
       </footer>
 
-      {/* 7. Sticky Bottom Mobile CTA (Frosted White: Live Total on Right, CTA on Left in RTL) */}
+      {/* 7. Sticky Bottom Mobile CTA (Apples-to-apples product subtotal vs old price + live delivery fee) */}
       <div
         className={`${styles.stickyMobileBar} ${showStickyBar ? styles.stickyMobileBarVisible : ''}`}
         aria-hidden={!showStickyBar}
       >
         <div className={styles.stickyPriceGroup}>
-          <span className={styles.stickyPriceLabel}>
-            {formData.qty > 1 ? `الإجمالي (${formData.qty} قطع)` : 'السعر الإجمالي'}
-          </span>
           <div className={styles.stickyPriceValues}>
             <strong className={styles.stickyTotalPrice}>
-              {formatPrice(total)} {displayCurrency}
+              {formatPrice(subtotal)} {displayCurrency}
             </strong>
             {hasDiscount && (
               <span className={styles.stickyOldPrice}>
@@ -859,6 +883,12 @@ export default function CosmeticsTemplate() {
               </span>
             )}
           </div>
+          <span className={styles.stickyPriceLabel}>
+            {formData.qty > 1 ? `×${formData.qty} • ` : ''}
+            {pricing.isFreeShipping
+              ? 'توصيل مجاني'
+              : `+ التوصيل (${formatPrice(pricing.shippingFee)} ${displayCurrency})`}
+          </span>
         </div>
         <button
           type="button"

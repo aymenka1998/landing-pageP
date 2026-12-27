@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 import { ProductConfigProvider } from '@/config/ProductConfigProvider';
 import { getProductConfig } from '@/config/getProduct';
+import { buildProductMetadata } from '@/config/productMetadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,32 +15,13 @@ const cairo = Cairo({
 
 export async function generateMetadata(): Promise<Metadata> {
   const product = await getProductConfig();
-  const title = [product.name, product.tagline].filter(Boolean).join(' | ');
-  const description = product.description || product.tagline || product.name;
-  const image = product.images?.find((item) => typeof item.src === 'string' && /^https?:\/\//i.test(item.src))?.src;
-
-  return {
-    title,
-    description,
-    keywords: [product.name, product.type, 'متجر إلكتروني'].filter(Boolean),
-    openGraph: {
-      title,
-      description,
-      type: 'website',
-      ...(image ? { images: [{ url: image, alt: title }] } : {}),
-    },
-    twitter: {
-      card: image ? 'summary_large_image' : 'summary',
-      title,
-      description,
-      ...(image ? { images: [image] } : {}),
-    },
-  };
+  return buildProductMetadata(product);
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   themeColor: '#0f766e',
 };
 

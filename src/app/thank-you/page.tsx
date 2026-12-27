@@ -9,6 +9,7 @@ import TrackingPixels from '@/components/TrackingPixels';
 import ThankYouLeadTracker from '@/components/ThankYouLeadTracker';
 import { verifyConversionCookieValue } from '@/lib/antiFraud';
 import { loadServerSecurityState } from '@/lib/securityStore';
+import { resolveAccessibleBrandColor } from '@/lib/themeColor';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,7 +60,10 @@ export default async function ThankYou({
     ? `https://wa.me/${waNumber}?text=${encodeURIComponent(upsell.whatsappText)}`
     : supportWaUrl;
   const returnHref = slug ? `/${encodeURIComponent(slug)}` : '/';
-  const wrapperStyle = { '--brand-color': productConfig.theme_color || '#0f766e' } as CSSProperties;
+  const brandColor = productConfig.template_id === 'cosmetics'
+    ? resolveAccessibleBrandColor(productConfig.theme_color, '#0f766e')
+    : (productConfig.theme_color || '#0f766e');
+  const wrapperStyle = { '--brand-color': brandColor } as CSSProperties;
 
   // Verify server-issued HttpOnly conversion cookie before firing Meta/TikTok Pixel Lead event.
   // Quarantined orders NEVER receive this cookie, so pixels never fire for blocked orders.

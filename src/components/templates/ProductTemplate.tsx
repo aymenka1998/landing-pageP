@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type productConfig from '@/config/product';
 import { ProductConfigProvider } from '@/config/ProductConfigProvider';
 import TrackingPixels from '@/components/TrackingPixels';
+import { resolveAccessibleBrandColor } from '@/lib/themeColor';
 import ClassicTemplate from './ClassicTemplate';
 import LuxuryTemplate from './LuxuryTemplate';
 import ModernTemplate from './ModernTemplate';
@@ -20,8 +21,10 @@ export default function ProductTemplate({ product }: { product: Product }) {
           : product.template_id === 'cosmetics' ? 'cosmetics'
             : 'storedz';
   const { whatsappMessage: _whatsappMessage, ...initialConfig } = product;
-  const defaultBrandColor = template === 'cosmetics' ? '#6E8F78' : '#0f766e';
-  const style = { '--brand-color': product.theme_color || defaultBrandColor } as CSSProperties;
+  const brandColor = template === 'cosmetics'
+    ? resolveAccessibleBrandColor(product.theme_color, '#0f766e')
+    : (product.theme_color || '#0f766e');
+  const style = { '--brand-color': brandColor } as CSSProperties;
 
   return (
     <div className={`${styles.page} ${styles[template]}`} data-template={template} style={style}>

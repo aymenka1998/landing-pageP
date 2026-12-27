@@ -1,6 +1,7 @@
 'use client';
 
 import type { DeliveryType } from '@/config/shipping';
+import { BuildingIcon, HomeIcon } from '@/components/Icons';
 import styles from './DeliveryTypeSelector.module.css';
 
 function formatPrice(value: number) {
@@ -43,7 +44,8 @@ export default function DeliveryTypeSelector({
           >
             <div className={styles.optionTop}>
               <span className={styles.radioDot} aria-hidden="true" />
-              <span className={styles.optionLabel}>🏠 التوصيل للمنزل</span>
+              <HomeIcon size={17} className={styles.optionIcon} />
+              <span className={styles.optionLabel}>التوصيل للمنزل</span>
             </div>
             <div className={styles.optionSub}>إلى باب المنزل (Domicile)</div>
             <div className={styles.optionPrice}>
@@ -62,7 +64,8 @@ export default function DeliveryTypeSelector({
           >
             <div className={styles.optionTop}>
               <span className={styles.radioDot} aria-hidden="true" />
-              <span className={styles.optionLabel}>🏢 التوصيل للمكتب</span>
+              <BuildingIcon size={17} className={styles.optionIcon} />
+              <span className={styles.optionLabel}>التوصيل للمكتب</span>
             </div>
             <div className={styles.optionSub}>استلام من مكتب التوصيل (Stop Desk)</div>
             <div className={styles.optionPrice}>

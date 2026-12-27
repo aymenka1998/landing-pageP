@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useProductConfig } from '@/config/ProductConfigProvider';
+import { SearchIcon } from '@/components/Icons';
 import styles from './ReviewScreenshots.module.css';
 
 export type ReviewScreenshotItem = {
@@ -76,7 +77,10 @@ export default function ReviewScreenshots({
                 decoding="async"
                 className={styles.thumb}
               />
-              <span className={styles.zoomPill} aria-hidden="true">🔍 تكبير</span>
+              <span className={styles.zoomPill} aria-hidden="true">
+                <SearchIcon size={13} />
+                <span>تكبير</span>
+              </span>
             </div>
             {item.alt && <span className={styles.caption}>{item.alt}</span>}
           </button>

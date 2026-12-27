@@ -55,14 +55,14 @@
 }
 
 .cosmetics {
-  --bg-dark: #faf8f5;
-  --text-main: #1f1d1a;
-  --text-muted: #5a544b;
+  --bg-dark: #f8fafc;
+  --text-main: #0f172a;
+  --text-muted: #475569;
   --glass-bg: #ffffff;
-  --glass-border: #ece8e1;
-  --shadow-glow: 0 10px 24px -10px color-mix(in srgb, var(--brand-color, #6E8F78) 24%, transparent);
-  background: #faf8f5;
-  color: #1f1d1a;
+  --glass-border: #e2e8f0;
+  --shadow-glow: 0 10px 24px -10px color-mix(in srgb, var(--brand-color, #0f766e) 24%, transparent);
+  background: #f8fafc;
+  color: #0f172a;
 }
 
 .modern :global(section),

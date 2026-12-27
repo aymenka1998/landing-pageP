@@ -29,7 +29,7 @@ export type OrderData = {
 };
 
 const resolvedTemplateId = productData.template_id || 'storedz';
-const resolvedThemeColor = productData.theme_color || (resolvedTemplateId === 'cosmetics' ? '#6E8F78' : '#0f766e');
+const resolvedThemeColor = productData.theme_color || '#0f766e';
 
 const productConfig = {
   ...productData,
@@ -45,6 +45,7 @@ const productConfig = {
   shippingSettings: DEFAULT_SHIPPING_SETTINGS as StoreShippingSettings,
   testimonials: productData.testimonials as Array<{ name: string; rating: number; text: string; city: string }>,
   reviewScreenshots: ((productData as { reviewScreenshots?: Array<{ id: string; src: string; alt?: string; published?: boolean; consentConfirmed?: boolean; consentConfirmedAt?: string }> }).reviewScreenshots || []),
+  kitContents: ((productData as { kitContents?: Array<{ name: string; volume?: string }> }).kitContents || []),
 
   // قالب رسالة الواتساب - يُستخدم عند التأكيد عبر واتساب
   whatsappMessage: (order: OrderData) => {
