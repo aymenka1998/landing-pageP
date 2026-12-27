@@ -1,0 +1,636 @@
+{
+  "version": 1,
+  "originWilayaCode": 24,
+  "carrier": "manual",
+  "carrierLabel": "إدخال يدوي (بدون ربط API)",
+  "ecotrackBaseUrl": "",
+  "homeDeliveryEnabled": true,
+  "stopDeskEnabled": true,
+  "defaultHomePrice": 700,
+  "defaultDeskPrice": 450,
+  "freeShippingThreshold": 0,
+  "lastSyncedAt": null,
+  "wilayas": [
+    {
+      "code": 1,
+      "name": "أدرار",
+      "nameFr": "Adrar",
+      "parentCode": null,
+      "home": 1300,
+      "desk": 850,
+      "active": true
+    },
+    {
+      "code": 2,
+      "name": "الشلف",
+      "nameFr": "Chlef",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 3,
+      "name": "الأغواط",
+      "nameFr": "Laghouat",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 4,
+      "name": "أم البواقي",
+      "nameFr": "Oum El Bouaghi",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 5,
+      "name": "باتنة",
+      "nameFr": "Batna",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 6,
+      "name": "بجاية",
+      "nameFr": "Béjaïa",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 7,
+      "name": "بسكرة",
+      "nameFr": "Biskra",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 8,
+      "name": "بشار",
+      "nameFr": "Béchar",
+      "parentCode": null,
+      "home": 1300,
+      "desk": 850,
+      "active": true
+    },
+    {
+      "code": 9,
+      "name": "البليدة",
+      "nameFr": "Blida",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 10,
+      "name": "البويرة",
+      "nameFr": "Bouira",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 11,
+      "name": "تمنراست",
+      "nameFr": "Tamanrasset",
+      "parentCode": null,
+      "home": 1600,
+      "desk": 1000,
+      "active": true
+    },
+    {
+      "code": 12,
+      "name": "تبسة",
+      "nameFr": "Tébessa",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 13,
+      "name": "تلمسان",
+      "nameFr": "Tlemcen",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 14,
+      "name": "تيارت",
+      "nameFr": "Tiaret",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 15,
+      "name": "تيزي وزو",
+      "nameFr": "Tizi Ouzou",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 16,
+      "name": "الجزائر",
+      "nameFr": "Alger",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 17,
+      "name": "الجلفة",
+      "nameFr": "Djelfa",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 18,
+      "name": "جيجل",
+      "nameFr": "Jijel",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 19,
+      "name": "سطيف",
+      "nameFr": "Sétif",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 20,
+      "name": "سعيدة",
+      "nameFr": "Saïda",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 21,
+      "name": "سكيكدة",
+      "nameFr": "Skikda",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 22,
+      "name": "سيدي بلعباس",
+      "nameFr": "Sidi Bel Abbès",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 23,
+      "name": "عنابة",
+      "nameFr": "Annaba",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 24,
+      "name": "قالمة",
+      "nameFr": "Guelma",
+      "parentCode": null,
+      "home": 400,
+      "desk": 250,
+      "active": true
+    },
+    {
+      "code": 25,
+      "name": "قسنطينة",
+      "nameFr": "Constantine",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 26,
+      "name": "المدية",
+      "nameFr": "Médéa",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 27,
+      "name": "مستغانم",
+      "nameFr": "Mostaganem",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 28,
+      "name": "المسيلة",
+      "nameFr": "M'Sila",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 29,
+      "name": "معسكر",
+      "nameFr": "Mascara",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 30,
+      "name": "ورقلة",
+      "nameFr": "Ouargla",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 31,
+      "name": "وهران",
+      "nameFr": "Oran",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 32,
+      "name": "البيض",
+      "nameFr": "El Bayadh",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 33,
+      "name": "إليزي",
+      "nameFr": "Illizi",
+      "parentCode": null,
+      "home": 1600,
+      "desk": 1000,
+      "active": true
+    },
+    {
+      "code": 34,
+      "name": "برج بوعريريج",
+      "nameFr": "Bordj Bou Arréridj",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 35,
+      "name": "بومرداس",
+      "nameFr": "Boumerdès",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 36,
+      "name": "الطارف",
+      "nameFr": "El Tarf",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 37,
+      "name": "تندوف",
+      "nameFr": "Tindouf",
+      "parentCode": null,
+      "home": 1600,
+      "desk": 1000,
+      "active": true
+    },
+    {
+      "code": 38,
+      "name": "تيسمسيلت",
+      "nameFr": "Tissemsilt",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 39,
+      "name": "الوادي",
+      "nameFr": "El Oued",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 40,
+      "name": "خنشلة",
+      "nameFr": "Khenchela",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 41,
+      "name": "سوق أهراس",
+      "nameFr": "Souk Ahras",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 42,
+      "name": "تيبازة",
+      "nameFr": "Tipaza",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 43,
+      "name": "ميلة",
+      "nameFr": "Mila",
+      "parentCode": null,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 44,
+      "name": "عين الدفلى",
+      "nameFr": "Aïn Defla",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 45,
+      "name": "النعامة",
+      "nameFr": "Naâma",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 46,
+      "name": "عين تموشنت",
+      "nameFr": "Aïn Témouchent",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 47,
+      "name": "غرداية",
+      "nameFr": "Ghardaïa",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 48,
+      "name": "غليزان",
+      "nameFr": "Relizane",
+      "parentCode": null,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 49,
+      "name": "تيميمون",
+      "nameFr": "Timimoun",
+      "parentCode": null,
+      "home": 1300,
+      "desk": 850,
+      "active": true
+    },
+    {
+      "code": 50,
+      "name": "برج باجي مختار",
+      "nameFr": "Bordj Badji Mokhtar",
+      "parentCode": null,
+      "home": 1600,
+      "desk": 1000,
+      "active": true
+    },
+    {
+      "code": 51,
+      "name": "أولاد جلال",
+      "nameFr": "Ouled Djellal",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 52,
+      "name": "بني عباس",
+      "nameFr": "Béni Abbès",
+      "parentCode": null,
+      "home": 1300,
+      "desk": 850,
+      "active": true
+    },
+    {
+      "code": 53,
+      "name": "عين صالح",
+      "nameFr": "In Salah",
+      "parentCode": null,
+      "home": 1300,
+      "desk": 850,
+      "active": true
+    },
+    {
+      "code": 54,
+      "name": "عين قزام",
+      "nameFr": "In Guezzam",
+      "parentCode": null,
+      "home": 1600,
+      "desk": 1000,
+      "active": true
+    },
+    {
+      "code": 55,
+      "name": "تقرت",
+      "nameFr": "Touggourt",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 56,
+      "name": "جانت",
+      "nameFr": "Djanet",
+      "parentCode": null,
+      "home": 1600,
+      "desk": 1000,
+      "active": true
+    },
+    {
+      "code": 57,
+      "name": "المغير",
+      "nameFr": "El M'Ghair",
+      "parentCode": null,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 58,
+      "name": "المنيعة",
+      "nameFr": "El Meniaa",
+      "parentCode": null,
+      "home": 1300,
+      "desk": 850,
+      "active": true
+    },
+    {
+      "code": 59,
+      "name": "أفلو",
+      "nameFr": "Aflou",
+      "parentCode": 3,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 60,
+      "name": "بريكة",
+      "nameFr": "Barika",
+      "parentCode": 5,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 61,
+      "name": "القنطرة",
+      "nameFr": "El Kantara",
+      "parentCode": 7,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 62,
+      "name": "بئر العاتر",
+      "nameFr": "Bir El Ater",
+      "parentCode": 12,
+      "home": 600,
+      "desk": 400,
+      "active": true
+    },
+    {
+      "code": 63,
+      "name": "العريشة",
+      "nameFr": "El Aricha",
+      "parentCode": 13,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 64,
+      "name": "قصر الشلالة",
+      "nameFr": "Ksar Chellala",
+      "parentCode": 14,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 65,
+      "name": "عين وسارة",
+      "nameFr": "Aïn Oussera",
+      "parentCode": 17,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 66,
+      "name": "مسعد",
+      "nameFr": "Messaad",
+      "parentCode": 17,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    },
+    {
+      "code": 67,
+      "name": "قصر البخاري",
+      "nameFr": "Ksar El Boukhari",
+      "parentCode": 26,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 68,
+      "name": "بوسعادة",
+      "nameFr": "Bou Saâda",
+      "parentCode": 28,
+      "home": 700,
+      "desk": 450,
+      "active": true
+    },
+    {
+      "code": 69,
+      "name": "الأبيض سيدي الشيخ",
+      "nameFr": "El Abiodh Sidi Cheikh",
+      "parentCode": 32,
+      "home": 900,
+      "desk": 550,
+      "active": true
+    }
+  ]
+}

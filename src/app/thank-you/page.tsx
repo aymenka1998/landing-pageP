@@ -2,12 +2,15 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import styles from './ThankYou.module.css';
 import { getProductBySlug, getProductConfig } from '@/config/getProduct';
+import { calculateDeliveryPricing } from '@/config/shipping';
 
 export const dynamic = 'force-dynamic';
 
 type ThankYouSearchParams = {
   slug?: string;
   qty?: string;
+  city?: string;
+  deliveryType?: string;
 };
 
 function formatPrice(value: number) {
@@ -25,7 +28,19 @@ export default async function ThankYou({
   const productConfig = (slug ? await getProductBySlug(slug) : null) || await getProductConfig();
   const parsedQty = Number(params.qty);
   const qty = Number.isInteger(parsedQty) && parsedQty >= 1 && parsedQty <= productConfig.maxQty ? parsedQty : 1;
-  const total = productConfig.price * qty;
+  const city = typeof params.city === 'string' ? params.city.trim() : '';
+  const deliveryTypeParam = typeof params.deliveryType === 'string' ? params.deliveryType.trim().toLowerCase() : 'home';
+  const subtotal = productConfig.price * qty;
+  const pricing = city
+    ? calculateDeliveryPricing({
+        shippingSettings: productConfig.shippingSettings,
+        productShipping: productConfig.shipping,
+        city,
+        deliveryType: deliveryTypeParam,
+        subtotal,
+      })
+    : null;
+  const total = pricing ? subtotal + pricing.shippingFee : subtotal;
 
   const rawCurrency = (productConfig.currency || '').trim();
   const displayCurrency = !rawCurrency || rawCurrency === 'دج' ? 'د.ج' : rawCurrency;
@@ -69,6 +84,16 @@ export default async function ThankYou({
               <span className={styles.summaryLabel}>الكمية</span>
               <span className={styles.summaryValue}>{qty}</span>
             </div>
+            {pricing && (
+              <div className={styles.summaryRow}>
+                <span className={styles.summaryLabel}>
+                  التوصيل ({pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'}{city ? ` — ${city}` : ''})
+                </span>
+                <span className={styles.summaryValue}>
+                  {pricing.isFreeShipping ? 'مجاني' : `${formatPrice(pricing.shippingFee)} ${displayCurrency}`}
+                </span>
+              </div>
+            )}
             <div className={styles.summaryRow}>
               <span className={styles.summaryLabel}>طريقة الدفع</span>
               <span className={styles.codBadge}>نقداً عند الاستلام</span>

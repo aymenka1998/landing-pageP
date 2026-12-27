@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
+import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
+import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
 import { trackLead } from '@/components/TrackingPixels';
 import styles from './CosmeticsTemplate.module.css';
 
@@ -13,6 +15,7 @@ type OrderFormData = {
   phone: string;
   city: string;
   address: string;
+  deliveryType: DeliveryType;
   qty: number;
   notes: string;
 };
@@ -38,14 +41,16 @@ export default function CosmeticsTemplate() {
   const formCardRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  const cities = Array.isArray(productConfig.cities) ? productConfig.cities : [];
-  const defaultCity = cities[0] || '';
+  const availableWilayas = getAvailableWilayas(productConfig.shippingSettings, productConfig.cities);
+  const defaultCity = availableWilayas[0]?.name || '';
+  const defaultDeliveryType: DeliveryType = productConfig.shippingSettings?.homeDeliveryEnabled === false ? 'desk' : 'home';
 
   const [formData, setFormData] = useState<OrderFormData>({
     name: '',
     phone: '',
     city: defaultCity,
     address: '',
+    deliveryType: defaultDeliveryType,
     qty: 1,
     notes: '',
   });
@@ -68,10 +73,18 @@ export default function CosmeticsTemplate() {
   const rawCurrency = (productConfig.currency || '').trim();
   const displayCurrency = !rawCurrency || rawCurrency === 'دج' ? 'د.ج' : rawCurrency;
 
-  const selectedCity = cities.includes(formData.city) ? formData.city : defaultCity;
-  const shippingCoverage = cities.length > 0 ? `توصيل لـ ${cities.length} ولاية` : 'توصيل لجميع الولايات';
+  const selectedCity = availableWilayas.some((w) => w.name === formData.city) ? formData.city : defaultCity;
+  const shippingCoverage = availableWilayas.length > 0 ? `توصيل لـ ${availableWilayas.length} ولاية` : 'توصيل لجميع الولايات';
 
-  const total = formData.qty * price;
+  const subtotal = formData.qty * price;
+  const pricing = calculateDeliveryPricing({
+    shippingSettings: productConfig.shippingSettings,
+    productShipping: productConfig.shipping,
+    city: selectedCity,
+    deliveryType: formData.deliveryType,
+    subtotal,
+  });
+  const total = subtotal + pricing.shippingFee;
   const totalOld = formData.qty * oldPrice;
   const totalSavings = unitSavings * formData.qty;
 
@@ -165,12 +178,23 @@ export default function CosmeticsTemplate() {
     setSaveMessage('');
     setFallbackWaUrl('');
 
-    const computedTotal = formData.qty * price;
+    const computedSubtotal = formData.qty * price;
+    const computedPricing = calculateDeliveryPricing({
+      shippingSettings: productConfig.shippingSettings,
+      productShipping: productConfig.shipping,
+      city: selectedCity,
+      deliveryType: formData.deliveryType,
+      subtotal: computedSubtotal,
+    });
+    const computedTotal = computedSubtotal + computedPricing.shippingFee;
     const orderData = {
       name: formData.name,
       phone: formData.phone,
       city: selectedCity,
       address: formData.address,
+      deliveryType: computedPricing.deliveryType,
+      shippingFee: computedPricing.shippingFee,
+      subtotal: computedSubtotal,
       qty: Number(formData.qty),
       notes: formData.notes,
       website: String(new FormData(e.currentTarget).get('website') || ''),
@@ -215,7 +239,9 @@ export default function CosmeticsTemplate() {
 
       const params = new URLSearchParams({
         qty: String(orderData.qty),
-        total: String(orderData.total),
+        total: String(result.total ?? orderData.total),
+        city: selectedCity,
+        deliveryType: computedPricing.deliveryType,
       });
       if (productConfig.slug) params.set('slug', productConfig.slug);
       if (!result.persisted && waUrl) {
@@ -612,8 +638,10 @@ export default function CosmeticsTemplate() {
                     onChange={handleChange}
                     className={styles.select}
                   >
-                    {cities.map((wilaya) => (
-                      <option key={wilaya} value={wilaya}>{wilaya}</option>
+                    {availableWilayas.map((wilaya) => (
+                      <option key={wilaya.code} value={wilaya.name}>
+                        {String(wilaya.code).padStart(2, '0')} — {wilaya.name}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -632,6 +660,16 @@ export default function CosmeticsTemplate() {
                   />
                 </div>
               </div>
+
+              <DeliveryTypeSelector
+                deliveryType={pricing.deliveryType}
+                onChange={(next) => setFormData((current) => ({ ...current, deliveryType: next }))}
+                homeFee={pricing.homeFee}
+                deskFee={pricing.deskFee}
+                homeEnabled={productConfig.shippingSettings?.homeDeliveryEnabled !== false}
+                deskEnabled={productConfig.shippingSettings?.stopDeskEnabled !== false}
+                currency={displayCurrency}
+              />
 
               {/* Clean Quantity Stepper + Optional Notes Toggle */}
               <div className={styles.qtyNotesRow}>
@@ -707,6 +745,12 @@ export default function CosmeticsTemplate() {
                     <span className={styles.summarySavings}>−{formatPrice(totalSavings)} {displayCurrency}</span>
                   </div>
                 )}
+                <div className={styles.summaryRow}>
+                  <span>سعر التوصيل ({pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})</span>
+                  <span>
+                    {pricing.isFreeShipping ? 'مجاني' : `${formatPrice(pricing.shippingFee)} ${displayCurrency}`}
+                  </span>
+                </div>
                 <div className={styles.summaryRow}>
                   <span>طريقة الدفع</span>
                   <span className={styles.summaryCodTag}>الدفع عند الاستلام</span>

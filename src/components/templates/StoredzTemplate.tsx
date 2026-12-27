@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
+import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
+import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
 import { trackLead } from '@/components/TrackingPixels';
 import styles from './StoredzTemplate.module.css';
 
@@ -13,6 +15,7 @@ type OrderFormData = {
   phone: string;
   city: string;
   address: string;
+  deliveryType: DeliveryType;
   qty: number;
   notes: string;
 };
@@ -38,12 +41,15 @@ export default function StoredzTemplate() {
   const formCardRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  const defaultCity = productConfig.cities?.[0] || '';
+  const availableWilayas = getAvailableWilayas(productConfig.shippingSettings, productConfig.cities);
+  const defaultCity = availableWilayas[0]?.name || productConfig.cities?.[0] || '';
+  const defaultDeliveryType: DeliveryType = productConfig.shippingSettings?.homeDeliveryEnabled === false ? 'desk' : 'home';
   const [formData, setFormData] = useState<OrderFormData>({
     name: '',
     phone: '',
     city: defaultCity,
     address: '',
+    deliveryType: defaultDeliveryType,
     qty: 1,
     notes: '',
   });
@@ -67,12 +73,21 @@ export default function StoredzTemplate() {
   const rawCurrency = (productConfig.currency || '').trim();
   const displayCurrency = !rawCurrency || rawCurrency === 'دج' ? 'د.ج' : rawCurrency;
 
-  const selectedCity = productConfig.cities?.includes(formData.city)
+  const selectedCity = availableWilayas.some((w) => w.name === formData.city)
     ? formData.city
-    : (productConfig.cities?.[0] || '');
+    : defaultCity;
 
-  const total = formData.qty * price;
+  const subtotal = formData.qty * price;
+  const pricing = calculateDeliveryPricing({
+    shippingSettings: productConfig.shippingSettings,
+    productShipping: productConfig.shipping,
+    city: selectedCity,
+    deliveryType: formData.deliveryType,
+    subtotal,
+  });
+  const total = subtotal + pricing.shippingFee;
   const totalSavings = unitSavings * formData.qty;
+  const wilayasCount = availableWilayas.length || 69;
 
   const testimonials = Array.isArray(productConfig.testimonials) ? productConfig.testimonials : [];
   const features = Array.isArray(productConfig.features) ? productConfig.features : [];
@@ -155,12 +170,23 @@ export default function StoredzTemplate() {
     setSaveMessage('');
     setFallbackWaUrl('');
 
-    const computedTotal = formData.qty * price;
+    const computedSubtotal = formData.qty * price;
+    const computedPricing = calculateDeliveryPricing({
+      shippingSettings: productConfig.shippingSettings,
+      productShipping: productConfig.shipping,
+      city: selectedCity,
+      deliveryType: formData.deliveryType,
+      subtotal: computedSubtotal,
+    });
+    const computedTotal = computedSubtotal + computedPricing.shippingFee;
     const orderData = {
       name: formData.name,
       phone: formData.phone,
       city: selectedCity,
       address: formData.address,
+      deliveryType: computedPricing.deliveryType,
+      shippingFee: computedPricing.shippingFee,
+      subtotal: computedSubtotal,
       qty: Number(formData.qty),
       notes: formData.notes,
       website: String(new FormData(e.currentTarget).get('website') || ''),
@@ -205,7 +231,9 @@ export default function StoredzTemplate() {
 
       const params = new URLSearchParams({
         qty: String(orderData.qty),
-        total: String(orderData.total),
+        total: String(result.total ?? orderData.total),
+        city: selectedCity,
+        deliveryType: computedPricing.deliveryType,
       });
       if (productConfig.slug) params.set('slug', productConfig.slug);
       if (!result.persisted && waUrl) {
@@ -231,7 +259,7 @@ export default function StoredzTemplate() {
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               <path d="m9 12 2 2 4-4" />
             </svg>
-            <span>توصيل سريع لـ 58 ولاية • الدفع عند الاستلام</span>
+            <span>توصيل سريع لـ {wilayasCount} ولاية • الدفع عند الاستلام</span>
           </div>
         </div>
       </header>
@@ -420,8 +448,10 @@ export default function StoredzTemplate() {
                       onChange={handleChange}
                       className={styles.select}
                     >
-                      {(productConfig.cities || []).map((wilaya) => (
-                        <option key={wilaya} value={wilaya}>{wilaya}</option>
+                      {availableWilayas.map((wilaya) => (
+                        <option key={wilaya.code} value={wilaya.name}>
+                          {String(wilaya.code).padStart(2, '0')} — {wilaya.name}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -440,6 +470,16 @@ export default function StoredzTemplate() {
                     />
                   </div>
                 </div>
+
+                <DeliveryTypeSelector
+                  deliveryType={pricing.deliveryType}
+                  onChange={(next) => setFormData((current) => ({ ...current, deliveryType: next }))}
+                  homeFee={pricing.homeFee}
+                  deskFee={pricing.deskFee}
+                  homeEnabled={productConfig.shippingSettings?.homeDeliveryEnabled !== false}
+                  deskEnabled={productConfig.shippingSettings?.stopDeskEnabled !== false}
+                  currency={displayCurrency}
+                />
 
                 {/* Quantity Stepper + Optional Notes Toggle */}
                 <div className={styles.qtyRow}>
@@ -516,7 +556,13 @@ export default function StoredzTemplate() {
                     </div>
                   )}
                   <div className={styles.summaryRow}>
-                    <span>التوصيل والدفع</span>
+                    <span>سعر التوصيل ({pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})</span>
+                    <strong>
+                      {pricing.isFreeShipping ? 'مجاني' : `${formatPrice(pricing.shippingFee)} ${displayCurrency}`}
+                    </strong>
+                  </div>
+                  <div className={styles.summaryRow}>
+                    <span>طريقة الدفع</span>
                     <span className={styles.summaryCodTag}>الدفع عند الاستلام</span>
                   </div>
                   <div className={styles.summaryDivider} />
@@ -607,7 +653,7 @@ export default function StoredzTemplate() {
             </div>
             <div>
               <h3 className={styles.trustTitle}>توصيل سريع لجميع الولايات</h3>
-              <p className={styles.trustDesc}>شحن موثوق لـ 58 ولاية إلى باب المنزل أو مكتب التوصيل</p>
+              <p className={styles.trustDesc}>شحن موثوق لـ {wilayasCount} ولاية إلى باب المنزل أو مكتب التوصيل</p>
             </div>
           </div>
 

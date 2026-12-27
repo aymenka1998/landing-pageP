@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getProductBySlug, getProductConfig } from '@/config/getProduct';
+import { calculateDeliveryPricing, getAvailableWilayas } from '@/config/shipping';
 
 const PHONE_PATTERN = /^(?:0[567]\d{8}|\+?213[567]\d{8})$/;
 const MAX_BODY_BYTES = 16 * 1024;
@@ -34,21 +35,39 @@ export async function POST(request: Request) {
   const slug = typeof input.slug === 'string' ? input.slug : '';
   const productConfig = slug ? await getProductBySlug(slug) : await getProductConfig();
   if (!productConfig) return errorResponse('المنتج غير موجود.', 404);
+
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   const phone = typeof input.phone === 'string' ? input.phone.replace(/[\s()-]/g, '') : '';
   const city = typeof input.city === 'string' ? input.city.trim() : '';
   const address = typeof input.address === 'string' ? input.address.trim() : '';
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
+  const deliveryTypeInput = typeof input.deliveryType === 'string' ? input.deliveryType.trim().toLowerCase() : 'home';
   const quantity = Number(input.qty);
 
+  const availableWilayas = getAvailableWilayas(productConfig.shippingSettings, productConfig.cities);
+  const allowedCityNames = new Set([
+    ...availableWilayas.map((w) => w.name),
+    ...(Array.isArray(productConfig.cities) ? productConfig.cities : []),
+  ]);
+
   if (!name || name.length > 120 || !PHONE_PATTERN.test(phone) ||
-      !productConfig.cities.includes(city) || address.length > 300 ||
+      !allowedCityNames.has(city) || address.length > 300 ||
       !Number.isInteger(quantity) || quantity < 1 || quantity > productConfig.maxQty ||
       notes.length > 1000) {
-    return errorResponse('تحقق من الاسم ورقم الهاتف والمدينة والعنوان والكمية والملاحظات.', 400);
+    return errorResponse('تحقق من الاسم ورقم الهاتف والولاية والعنوان والكمية والملاحظات.', 400);
   }
 
-  // Never trust product, price, total, date, or status sent by the browser.
+  // Never trust product, price, shippingFee, total, date, or status sent by the browser.
+  const subtotal = productConfig.price * quantity;
+  const pricing = calculateDeliveryPricing({
+    shippingSettings: productConfig.shippingSettings,
+    productShipping: productConfig.shipping,
+    city,
+    deliveryType: deliveryTypeInput,
+    subtotal,
+  });
+  const total = subtotal + pricing.shippingFee;
+
   const order = {
     date: new Date().toLocaleString('ar-DZ'),
     name,
@@ -58,7 +77,10 @@ export async function POST(request: Request) {
     product: productConfig.name,
     price: productConfig.price,
     qty: quantity,
-    total: productConfig.price * quantity,
+    subtotal,
+    deliveryType: pricing.deliveryType,
+    shippingFee: pricing.shippingFee,
+    total,
     notes,
     status: 'جديد',
   };
@@ -66,7 +88,14 @@ export async function POST(request: Request) {
   const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK;
   if (!webhookUrl) {
     // WhatsApp remains available, but be explicit that nothing was persisted.
-    return NextResponse.json({ success: true, persisted: false });
+    return NextResponse.json({
+      success: true,
+      persisted: false,
+      subtotal,
+      shippingFee: pricing.shippingFee,
+      deliveryType: pricing.deliveryType,
+      total,
+    });
   }
   const accessToken = process.env.GOOGLE_SHEET_ACCESS_TOKEN;
   if (!accessToken) return errorResponse('إعداد حفظ الطلبات غير مكتمل على الخادم.', 503);
@@ -94,7 +123,15 @@ export async function POST(request: Request) {
       ? (result as { orderId: string }).orderId
       : undefined;
 
-    return NextResponse.json({ success: true, persisted: true, ...(orderId ? { orderId } : {}) });
+    return NextResponse.json({
+      success: true,
+      persisted: true,
+      subtotal,
+      shippingFee: pricing.shippingFee,
+      deliveryType: pricing.deliveryType,
+      total,
+      ...(orderId ? { orderId } : {}),
+    });
   } catch {
     return errorResponse('تعذر الاتصال بخدمة حفظ الطلبات. أعد المحاولة أو أكمل عبر واتساب.', 502);
   }

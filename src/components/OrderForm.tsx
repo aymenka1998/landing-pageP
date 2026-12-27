@@ -2,6 +2,8 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
+import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
+import DeliveryTypeSelector from './DeliveryTypeSelector';
 import styles from './OrderForm.module.css';
 import { trackLead } from './TrackingPixels';
 
@@ -10,6 +12,7 @@ type OrderFormData = {
   phone: string;
   city: string;
   address: string;
+  deliveryType: DeliveryType;
   qty: number;
   notes: string;
 };
@@ -17,12 +20,15 @@ type OrderFormData = {
 export default function OrderForm() {
   const router = useRouter();
   const productConfig = useProductConfig();
-  const defaultCity = productConfig.cities?.[0] || '';
+  const availableWilayas = getAvailableWilayas(productConfig.shippingSettings, productConfig.cities);
+  const defaultCity = availableWilayas[0]?.name || productConfig.cities?.[0] || '';
+  const defaultDeliveryType: DeliveryType = productConfig.shippingSettings?.homeDeliveryEnabled === false ? 'desk' : 'home';
   const [formData, setFormData] = useState<OrderFormData>({
     name: '',
     phone: '',
     city: defaultCity,
     address: '',
+    deliveryType: defaultDeliveryType,
     qty: 1,
     notes: '',
   });
@@ -31,9 +37,9 @@ export default function OrderForm() {
   const [fallbackWaUrl, setFallbackWaUrl] = useState('');
   const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string }>({});
 
-  const selectedCity = productConfig.cities?.includes(formData.city)
+  const selectedCity = availableWilayas.some((w) => w.name === formData.city)
     ? formData.city
-    : (productConfig.cities?.[0] || '');
+    : defaultCity;
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -68,12 +74,23 @@ export default function OrderForm() {
     setSaveMessage('');
     setFallbackWaUrl('');
 
-    const total = formData.qty * productConfig.price;
+    const computedSubtotal = formData.qty * productConfig.price;
+    const computedPricing = calculateDeliveryPricing({
+      shippingSettings: productConfig.shippingSettings,
+      productShipping: productConfig.shipping,
+      city: selectedCity,
+      deliveryType: formData.deliveryType,
+      subtotal: computedSubtotal,
+    });
+    const total = computedSubtotal + computedPricing.shippingFee;
     const orderData = {
       name: formData.name,
       phone: formData.phone,
       city: selectedCity,
       address: formData.address,
+      deliveryType: computedPricing.deliveryType,
+      shippingFee: computedPricing.shippingFee,
+      subtotal: computedSubtotal,
       qty: Number(formData.qty),
       notes: formData.notes,
       website: String(new FormData(e.currentTarget).get('website') || ''),
@@ -118,7 +135,9 @@ export default function OrderForm() {
 
       const params = new URLSearchParams({
         qty: String(orderData.qty),
-        total: String(orderData.total),
+        total: String(result.total ?? orderData.total),
+        city: selectedCity,
+        deliveryType: computedPricing.deliveryType,
       });
       if (productConfig.slug) params.set('slug', productConfig.slug);
       if (!result.persisted && waUrl) {
@@ -133,7 +152,15 @@ export default function OrderForm() {
     }
   };
 
-  const total = formData.qty * (productConfig.price || 0);
+  const subtotal = formData.qty * (productConfig.price || 0);
+  const pricing = calculateDeliveryPricing({
+    shippingSettings: productConfig.shippingSettings,
+    productShipping: productConfig.shipping,
+    city: selectedCity,
+    deliveryType: formData.deliveryType,
+    subtotal,
+  });
+  const total = subtotal + pricing.shippingFee;
   const hasDiscount = Number(productConfig.oldPrice) > Number(productConfig.price);
 
   return (
@@ -160,15 +187,29 @@ export default function OrderForm() {
                 {errors.phone && <span id="order-phone-error" className={styles.error}>{errors.phone}</span>}
               </div>
               <div className={styles.inputGroup}>
-                <label htmlFor="order-city">الولاية / المدينة</label>
+                <label htmlFor="order-city">الولاية</label>
                 <select id="order-city" name="city" value={selectedCity} onChange={handleChange}>
-                  {productConfig.cities.map((wilaya) => <option key={wilaya} value={wilaya}>{wilaya}</option>)}
+                  {availableWilayas.map((wilaya) => (
+                    <option key={wilaya.code} value={wilaya.name}>
+                      {String(wilaya.code).padStart(2, '0')} — {wilaya.name}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className={styles.inputGroup}>
                 <label htmlFor="order-address">العنوان / البلدية (اختياري)</label>
                 <input id="order-address" type="text" name="address" maxLength={300} value={formData.address} onChange={handleChange} placeholder="البلدية أو عنوان التوصيل" />
               </div>
+              <DeliveryTypeSelector
+                deliveryType={pricing.deliveryType}
+                onChange={(next) => setFormData((current) => ({ ...current, deliveryType: next }))}
+                homeFee={pricing.homeFee}
+                deskFee={pricing.deskFee}
+                homeEnabled={productConfig.shippingSettings?.homeDeliveryEnabled !== false}
+                deskEnabled={productConfig.shippingSettings?.stopDeskEnabled !== false}
+                currency={productConfig.currency}
+                variant="auto"
+              />
               <div className={styles.row}>
                 <div className={styles.inputGroup}>
                   <label htmlFor="order-quantity">الكمية</label>
@@ -215,6 +256,10 @@ export default function OrderForm() {
                   <span className={styles.discount}>-{(productConfig.oldPrice - productConfig.price) * formData.qty} {productConfig.currency}</span>
                 </div>
               )}
+              <div className={styles.summaryItem}>
+                <span>التوصيل ({pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})</span>
+                <span>{pricing.isFreeShipping ? 'مجاني' : `${pricing.shippingFee} ${productConfig.currency}`}</span>
+              </div>
               <div className={styles.summaryTotal}>
                 <span>الإجمالي</span>
                 <span>{total} {productConfig.currency}</span>
