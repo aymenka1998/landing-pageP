@@ -1,8 +1,14 @@
 import type { CSSProperties } from 'react';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import styles from './ThankYou.module.css';
 import { getProductBySlug, getProductConfig } from '@/config/getProduct';
 import { calculateDeliveryPricing } from '@/config/shipping';
+import { ProductConfigProvider } from '@/config/ProductConfigProvider';
+import TrackingPixels from '@/components/TrackingPixels';
+import ThankYouLeadTracker from '@/components/ThankYouLeadTracker';
+import { verifyConversionCookieValue } from '@/lib/antiFraud';
+import { loadServerSecurityState } from '@/lib/securityStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,8 +61,36 @@ export default async function ThankYou({
   const returnHref = slug ? `/${encodeURIComponent(slug)}` : '/';
   const wrapperStyle = { '--brand-color': productConfig.theme_color || '#0f766e' } as CSSProperties;
 
+  // Verify server-issued HttpOnly conversion cookie before firing Meta/TikTok Pixel Lead event.
+  // Quarantined orders NEVER receive this cookie, so pixels never fire for blocked orders.
+  let verifiedConversion: { valid: boolean; orderId?: string; product?: string } = { valid: false };
+  try {
+    const cookieStore = await cookies();
+    const rawCookie = cookieStore.get('sdz_conv')?.value || '';
+    if (rawCookie) {
+      const { secrets } = await loadServerSecurityState();
+      verifiedConversion = verifyConversionCookieValue({
+        value: rawCookie,
+        secret: secrets.hmacSecret,
+      });
+    }
+  } catch {
+    verifiedConversion = { valid: false };
+  }
+
+  const { whatsappMessage: _whatsappMessage, ...initialConfig } = productConfig;
+
   return (
     <div className={styles.thankYouWrapper} style={wrapperStyle}>
+      {verifiedConversion.valid && (
+        <ProductConfigProvider initialConfig={initialConfig}>
+          <TrackingPixels />
+          <ThankYouLeadTracker
+            product={verifiedConversion.product || productConfig.name}
+            orderId={verifiedConversion.orderId || ''}
+          />
+        </ProductConfigProvider>
+      )}
       <div className={styles.container}>
         <div className={styles.card}>
           <div className={styles.statusBadge}>

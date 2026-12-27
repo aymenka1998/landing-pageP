@@ -4,8 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import DeliveryTypeSelector from './DeliveryTypeSelector';
+import TurnstileWidget from './TurnstileWidget';
+import { useOrderSecurity } from '@/hooks/useOrderSecurity';
 import styles from './OrderForm.module.css';
-import { trackLead } from './TrackingPixels';
 
 type OrderFormData = {
   name: string;
@@ -36,6 +37,13 @@ export default function OrderForm() {
   const [saveMessage, setSaveMessage] = useState('');
   const [fallbackWaUrl, setFallbackWaUrl] = useState('');
   const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string }>({});
+  const {
+    formToken,
+    turnstileEnabled,
+    turnstileSiteKey,
+    turnstileToken,
+    setTurnstileToken,
+  } = useOrderSecurity(productConfig.slug);
 
   const selectedCity = availableWilayas.some((w) => w.name === formData.city)
     ? formData.city
@@ -58,7 +66,7 @@ export default function OrderForm() {
     const newErrors: typeof errors = {};
     if (!formData.name.trim()) newErrors.name = 'الاسم مطلوب';
     const phone = formData.phone.replace(/[\s()-]/g, '');
-    if (!/^(?:0[567]\d{8}|\+?213[567]\d{8})$/.test(phone)) newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً';
+    if (!/^(?:0[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً';
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > productConfig.maxQty) {
       newErrors.qty = `الكمية من 1 إلى ${productConfig.maxQty}`;
     }
@@ -94,6 +102,8 @@ export default function OrderForm() {
       qty: Number(formData.qty),
       notes: formData.notes,
       website: String(new FormData(e.currentTarget).get('website') || ''),
+      formToken,
+      turnstileToken,
       product: productConfig.name,
       price: productConfig.price,
       total,
@@ -124,10 +134,6 @@ export default function OrderForm() {
         return;
       }
 
-      if (result.persisted) {
-        trackLead({ product: orderData.product });
-      }
-
       setStatus('success');
       if (autoWhatsapp) {
         if (whatsappTab) whatsappTab.location.href = waUrl;
@@ -140,9 +146,6 @@ export default function OrderForm() {
         deliveryType: computedPricing.deliveryType,
       });
       if (productConfig.slug) params.set('slug', productConfig.slug);
-      if (!result.persisted && waUrl) {
-        setSaveMessage('تم تجهيز طلبك. أكمل الإرسال عبر واتساب أو راجع صفحة التأكيد.');
-      }
       router.push(`/thank-you?${params.toString()}`);
     } catch {
       if (whatsappTab) whatsappTab.close();
@@ -221,6 +224,12 @@ export default function OrderForm() {
                 <label htmlFor="order-notes">ملاحظات إضافية</label>
                 <textarea id="order-notes" name="notes" rows={3} value={formData.notes} onChange={handleChange} placeholder="اكتب أي ملاحظات إضافية (اختياري)"></textarea>
               </div>
+
+              <TurnstileWidget
+                enabled={turnstileEnabled}
+                siteKey={turnstileSiteKey}
+                onToken={setTurnstileToken}
+              />
 
               <button type="submit" className={styles.submitBtn} disabled={status === 'loading' || status === 'success'}>
                 {status === 'idle' && 'تأكيد الطلب الآن'}

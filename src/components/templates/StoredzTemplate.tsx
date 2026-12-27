@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
-import { trackLead } from '@/components/TrackingPixels';
+import TurnstileWidget from '@/components/TurnstileWidget';
+import { useOrderSecurity } from '@/hooks/useOrderSecurity';
 import styles from './StoredzTemplate.module.css';
 
 type OrderFormData = {
@@ -57,6 +58,13 @@ export default function StoredzTemplate() {
   const [saveMessage, setSaveMessage] = useState('');
   const [fallbackWaUrl, setFallbackWaUrl] = useState('');
   const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string }>({});
+  const {
+    formToken,
+    turnstileEnabled,
+    turnstileSiteKey,
+    turnstileToken,
+    setTurnstileToken,
+  } = useOrderSecurity(productConfig.slug);
 
   const safeImageIndex = selectedImageIndex < images.length ? selectedImageIndex : 0;
   const currentImage = images[safeImageIndex] || images[0];
@@ -152,7 +160,7 @@ export default function StoredzTemplate() {
     const newErrors: typeof errors = {};
     if (!formData.name.trim()) newErrors.name = 'الاسم الكامل مطلوب';
     const phone = formData.phone.replace(/[\s()-]/g, '');
-    if (!/^(?:0[567]\d{8}|\+?213[567]\d{8})$/.test(phone)) {
+    if (!/^(?:0[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) {
       newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً (يبدأ بـ 05 أو 06 أو 07)';
     }
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > maxQty) {
@@ -190,6 +198,8 @@ export default function StoredzTemplate() {
       qty: Number(formData.qty),
       notes: formData.notes,
       website: String(new FormData(e.currentTarget).get('website') || ''),
+      formToken,
+      turnstileToken,
       product: productConfig.name,
       price,
       total: computedTotal,
@@ -220,10 +230,6 @@ export default function StoredzTemplate() {
         return;
       }
 
-      if (result.persisted) {
-        trackLead({ product: orderData.product });
-      }
-
       setStatus('success');
       if (autoWhatsapp && whatsappTab) {
         whatsappTab.location.href = waUrl;
@@ -236,9 +242,6 @@ export default function StoredzTemplate() {
         deliveryType: computedPricing.deliveryType,
       });
       if (productConfig.slug) params.set('slug', productConfig.slug);
-      if (!result.persisted && waUrl) {
-        setSaveMessage('تم تجهيز طلبك بنجاح. يمكنك أيضاً تأكيده عبر واتساب.');
-      }
       router.push(`/thank-you?${params.toString()}`);
     } catch {
       if (whatsappTab) whatsappTab.close();
@@ -573,6 +576,12 @@ export default function StoredzTemplate() {
                     </span>
                   </div>
                 </div>
+
+                <TurnstileWidget
+                  enabled={turnstileEnabled}
+                  siteKey={turnstileSiteKey}
+                  onToken={setTurnstileToken}
+                />
 
                 <button
                   type="submit"
