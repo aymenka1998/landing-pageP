@@ -4,8 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import DeliveryTypeSelector from './DeliveryTypeSelector';
+import VariantSelector from './VariantSelector';
 import TurnstileWidget from './TurnstileWidget';
 import { useOrderSecurity } from '@/hooks/useOrderSecurity';
+import {
+  formatVariantSummary,
+  getDefaultVariantSelection,
+  normalizeProductVariants,
+  validateSelectedVariant,
+} from '@/lib/variants';
 import styles from './OrderForm.module.css';
 
 type OrderFormData = {
@@ -14,6 +21,8 @@ type OrderFormData = {
   city: string;
   address: string;
   deliveryType: DeliveryType;
+  color: string;
+  size: string;
   qty: number;
   notes: string;
 };
@@ -21,6 +30,8 @@ type OrderFormData = {
 export default function OrderForm() {
   const router = useRouter();
   const productConfig = useProductConfig();
+  const variants = normalizeProductVariants(productConfig.variants);
+  const defaultVariant = getDefaultVariantSelection(variants);
   const availableWilayas = getAvailableWilayas(productConfig.shippingSettings, productConfig.cities);
   const defaultCity = availableWilayas[0]?.name || productConfig.cities?.[0] || '';
   const defaultDeliveryType: DeliveryType = productConfig.shippingSettings?.homeDeliveryEnabled === false ? 'desk' : 'home';
@@ -30,13 +41,15 @@ export default function OrderForm() {
     city: defaultCity,
     address: '',
     deliveryType: defaultDeliveryType,
+    color: defaultVariant.color,
+    size: defaultVariant.size,
     qty: 1,
     notes: '',
   });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [saveMessage, setSaveMessage] = useState('');
   const [fallbackWaUrl, setFallbackWaUrl] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string; color?: string; size?: string }>({});
   const {
     formToken,
     turnstileEnabled,
@@ -48,6 +61,12 @@ export default function OrderForm() {
   const selectedCity = availableWilayas.some((w) => w.name === formData.city)
     ? formData.city
     : defaultCity;
+  const selectedColor = variants.hasColors
+    ? (variants.colors.some((c) => c.name === formData.color && c.available) ? formData.color : defaultVariant.color)
+    : '';
+  const selectedSize = variants.hasSizes
+    ? (variants.sizes.some((s) => s.name === formData.size && s.available) ? formData.size : defaultVariant.size)
+    : '';
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -72,6 +91,11 @@ export default function OrderForm() {
     if (!/^(?:0?[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً';
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > productConfig.maxQty) {
       newErrors.qty = `الكمية من 1 إلى ${productConfig.maxQty}`;
+    }
+    const variantCheck = validateSelectedVariant(productConfig.variants, selectedColor, selectedSize);
+    if (!variantCheck.valid) {
+      if (variants.hasColors && !selectedColor) newErrors.color = `اختر ${variants.colorLabel}`;
+      if (variants.hasSizes && !selectedSize) newErrors.size = `اختر ${variants.sizeLabel}`;
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -108,6 +132,9 @@ export default function OrderForm() {
       formToken,
       turnstileToken,
       product: productConfig.name,
+      color: selectedColor,
+      size: selectedSize,
+      variant: formatVariantSummary(selectedColor, selectedSize),
       price: productConfig.price,
       total,
       currency: productConfig.currency,
@@ -148,6 +175,8 @@ export default function OrderForm() {
         city: selectedCity,
         deliveryType: computedPricing.deliveryType,
       });
+      if (selectedColor) params.set('color', selectedColor);
+      if (selectedSize) params.set('size', selectedSize);
       if (productConfig.slug) params.set('slug', productConfig.slug);
       router.push(`/thank-you?${params.toString()}`);
     } catch {
@@ -182,6 +211,22 @@ export default function OrderForm() {
                 <label htmlFor="order-website">Leave this field empty</label>
                 <input id="order-website" type="text" name="website" tabIndex={-1} autoComplete="off" />
               </div>
+              <VariantSelector
+                variants={variants}
+                selectedColor={selectedColor}
+                selectedSize={selectedSize}
+                onColorChange={(colorName) => {
+                  setFormData((current) => ({ ...current, color: colorName }));
+                  if (errors.color) setErrors((current) => ({ ...current, color: '' }));
+                }}
+                onSizeChange={(sizeName) => {
+                  setFormData((current) => ({ ...current, size: sizeName }));
+                  if (errors.size) setErrors((current) => ({ ...current, size: '' }));
+                }}
+                colorError={errors.color}
+                sizeError={errors.size}
+                variant="auto"
+              />
               <div className={styles.inputGroup}>
                 <label htmlFor="order-name">الاسم الكامل *</label>
                 <input id="order-name" type="text" name="name" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'order-name-error' : undefined} required value={formData.name} onChange={handleChange} placeholder="أدخل اسمك الكامل" />
@@ -254,6 +299,18 @@ export default function OrderForm() {
                 <span>المنتج</span>
                 <span>{productConfig.name}</span>
               </div>
+              {selectedColor && (
+                <div className={styles.summaryItem}>
+                  <span>{variants.colorLabel}</span>
+                  <span>{selectedColor}</span>
+                </div>
+              )}
+              {selectedSize && (
+                <div className={styles.summaryItem}>
+                  <span>{variants.sizeLabel}</span>
+                  <span>{selectedSize}</span>
+                </div>
+              )}
               <div className={styles.summaryItem}>
                 <span>السعر</span>
                 <span>{productConfig.price} {productConfig.currency}</span>

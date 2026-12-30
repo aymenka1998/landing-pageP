@@ -1,0 +1,139 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 4px 0 8px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: inherit;
+}
+
+.selectedValue {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--brand-color, #0f766e);
+  background: color-mix(in srgb, var(--brand-color, #0f766e) 10%, transparent);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.optionsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sizesGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.colorBtn,
+.sizeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.sizeBtn {
+  min-width: 52px;
+}
+
+.colorBtn:hover:not(:disabled),
+.sizeBtn:hover:not(:disabled) {
+  border-color: var(--brand-color, #0f766e);
+}
+
+.active {
+  border-color: var(--brand-color, #0f766e);
+  background: color-mix(in srgb, var(--brand-color, #0f766e) 9%, #ffffff);
+  color: var(--brand-color, #0f766e);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-color, #0f766e) 18%, transparent);
+}
+
+.soldOut {
+  opacity: 0.48;
+  cursor: not-allowed;
+  background: #f1f5f9;
+  color: #64748b;
+  text-decoration: line-through;
+}
+
+.soldOutTag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #475569;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.colorSwatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(15, 23, 42, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.optionText {
+  line-height: 1.25;
+}
+
+.errorText {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+/* Auto theme for Classic / Luxury / Modern / Medical templates */
+.autoTheme .colorBtn,
+.autoTheme .sizeBtn {
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.autoTheme .active {
+  background: color-mix(in srgb, var(--brand-color, #0f766e) 22%, transparent);
+  border-color: var(--brand-color, #0f766e);
+  color: inherit;
+}
+
+.autoTheme .soldOut {
+  background: rgba(148, 163, 184, 0.14);
+  color: inherit;
+}

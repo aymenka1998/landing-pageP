@@ -10,6 +10,7 @@ import ThankYouLeadTracker from '@/components/ThankYouLeadTracker';
 import { verifyConversionCookieValue } from '@/lib/antiFraud';
 import { loadServerSecurityState } from '@/lib/securityStore';
 import { resolveAccessibleBrandColor } from '@/lib/themeColor';
+import { normalizeProductVariants } from '@/lib/variants';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,8 @@ type ThankYouSearchParams = {
   qty?: string;
   city?: string;
   deliveryType?: string;
+  color?: string;
+  size?: string;
 };
 
 function formatPrice(value: number) {
@@ -37,6 +40,11 @@ export default async function ThankYou({
   const qty = Number.isInteger(parsedQty) && parsedQty >= 1 && parsedQty <= productConfig.maxQty ? parsedQty : 1;
   const city = typeof params.city === 'string' ? params.city.trim() : '';
   const deliveryTypeParam = typeof params.deliveryType === 'string' ? params.deliveryType.trim().toLowerCase() : 'home';
+  const variants = normalizeProductVariants(productConfig.variants);
+  const rawColor = typeof params.color === 'string' ? params.color.trim() : '';
+  const rawSize = typeof params.size === 'string' ? params.size.trim() : '';
+  const selectedColor = variants.hasColors && variants.colors.some((c) => c.name === rawColor) ? rawColor : '';
+  const selectedSize = variants.hasSizes && variants.sizes.some((s) => s.name === rawSize) ? rawSize : '';
   const subtotal = productConfig.price * qty;
   const pricing = city
     ? calculateDeliveryPricing({
@@ -119,6 +127,18 @@ export default async function ThankYou({
               <span className={styles.summaryLabel}>المنتج</span>
               <span className={styles.summaryValue}>{productConfig.name}</span>
             </div>
+            {selectedColor && (
+              <div className={styles.summaryRow}>
+                <span className={styles.summaryLabel}>{variants.colorLabel}</span>
+                <span className={styles.summaryValue}>{selectedColor}</span>
+              </div>
+            )}
+            {selectedSize && (
+              <div className={styles.summaryRow}>
+                <span className={styles.summaryLabel}>{variants.sizeLabel}</span>
+                <span className={styles.summaryValue}>{selectedSize}</span>
+              </div>
+            )}
             <div className={styles.summaryRow}>
               <span className={styles.summaryLabel}>الكمية</span>
               <span className={styles.summaryValue}>{qty}</span>

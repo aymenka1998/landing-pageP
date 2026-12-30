@@ -10,6 +10,7 @@ import {
   type ProductShippingOverride,
   type StoreShippingSettings,
 } from './shipping';
+import type { ProductVariantsConfig } from '@/lib/variants';
 
 export type OrderData = {
   name: string;
@@ -22,6 +23,9 @@ export type OrderData = {
   qty: number;
   notes: string;
   product: string;
+  color?: string;
+  size?: string;
+  variant?: string;
   price: number;
   total: number;
   currency?: string;
@@ -46,6 +50,14 @@ const productConfig = {
   testimonials: productData.testimonials as Array<{ name: string; rating: number; text: string; city: string }>,
   reviewScreenshots: ((productData as { reviewScreenshots?: Array<{ id: string; src: string; alt?: string; published?: boolean; consentConfirmed?: boolean; consentConfirmedAt?: string }> }).reviewScreenshots || []),
   kitContents: ((productData as { kitContents?: Array<{ name: string; volume?: string }> }).kitContents || []),
+  variants: ((productData as { variants?: ProductVariantsConfig }).variants || {
+    colorsEnabled: false,
+    colorLabel: 'اللون',
+    colors: [],
+    sizesEnabled: false,
+    sizeLabel: 'المقاس',
+    sizes: [],
+  }) as ProductVariantsConfig,
 
   // قالب رسالة الواتساب - يُستخدم عند التأكيد عبر واتساب
   whatsappMessage: (order: OrderData) => {
@@ -60,6 +72,9 @@ const productConfig = {
       `🛒 *طلب جديد*\n` +
       `━━━━━━━━━━━━\n` +
       `📦 المنتج: ${order.product}\n` +
+      (order.color ? `🎨 اللون: ${order.color}\n` : '') +
+      (order.size ? `📏 المقاس: ${order.size}\n` : '') +
+      (!order.color && !order.size && order.variant ? `✨ الخيار: ${order.variant}\n` : '') +
       `💰 السعر: ${order.price} ${currency}\n` +
       `🔢 الكمية: ${order.qty}\n` +
       (order.deliveryType ? `🚚 نوع التوصيل: ${deliveryLabel}\n` : '') +

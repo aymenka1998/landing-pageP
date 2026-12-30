@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getProductBySlug, getProductConfig } from '@/config/getProduct';
 import { calculateDeliveryPricing, getAvailableWilayas } from '@/config/shipping';
+import { validateSelectedVariant } from '@/lib/variants';
 import {
   createConversionCookieValue,
   evaluateOrderRisk,
@@ -80,6 +81,11 @@ export async function POST(request: Request) {
     return errorResponse('تحقق من الاسم ورقم الهاتف والولاية والعنوان والكمية والملاحظات.', 400);
   }
 
+  const variantCheck = validateSelectedVariant(productConfig.variants, input.color, input.size);
+  if (!variantCheck.valid) {
+    return errorResponse(variantCheck.error || 'يرجى اختيار اللون أو المقاس المتوفر للمنتج.', 400);
+  }
+
   // Never trust product, price, shippingFee, total, date, or status sent by the browser.
   const subtotal = productConfig.price * quantity;
   const pricing = calculateDeliveryPricing({
@@ -142,6 +148,9 @@ export async function POST(request: Request) {
     city,
     address,
     product: productConfig.name,
+    color: variantCheck.color,
+    size: variantCheck.size,
+    variant: variantCheck.variant,
     price: productConfig.price,
     qty: quantity,
     subtotal,
@@ -168,7 +177,7 @@ export async function POST(request: Request) {
       phone,
       city,
       address,
-      product: productConfig.name,
+      product: variantCheck.variant ? `${productConfig.name} (${variantCheck.variant})` : productConfig.name,
       quantity,
       delivery_type: pricing.deliveryType,
       shipping_fee: pricing.shippingFee,
@@ -185,6 +194,9 @@ export async function POST(request: Request) {
       {
         success: true,
         orderId: shadowOrderId,
+        color: variantCheck.color,
+        size: variantCheck.size,
+        variant: variantCheck.variant,
         subtotal,
         shippingFee: pricing.shippingFee,
         deliveryType: pricing.deliveryType,
@@ -203,6 +215,9 @@ export async function POST(request: Request) {
       {
         success: true,
         orderId: crypto.randomUUID(),
+        color: variantCheck.color,
+        size: variantCheck.size,
+        variant: variantCheck.variant,
         subtotal,
         shippingFee: pricing.shippingFee,
         deliveryType: pricing.deliveryType,
@@ -243,6 +258,9 @@ export async function POST(request: Request) {
       {
         success: true,
         orderId,
+        color: variantCheck.color,
+        size: variantCheck.size,
+        variant: variantCheck.variant,
         subtotal,
         shippingFee: pricing.shippingFee,
         deliveryType: pricing.deliveryType,

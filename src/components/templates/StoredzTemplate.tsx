@@ -7,9 +7,16 @@ import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
+import VariantSelector from '@/components/VariantSelector';
 import ReviewScreenshots from '@/components/ReviewScreenshots';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import { useOrderSecurity } from '@/hooks/useOrderSecurity';
+import {
+  formatVariantSummary,
+  getDefaultVariantSelection,
+  normalizeProductVariants,
+  validateSelectedVariant,
+} from '@/lib/variants';
 import styles from './StoredzTemplate.module.css';
 
 type OrderFormData = {
@@ -18,6 +25,8 @@ type OrderFormData = {
   city: string;
   address: string;
   deliveryType: DeliveryType;
+  color: string;
+  size: string;
   qty: number;
   notes: string;
 };
@@ -35,7 +44,13 @@ export default function StoredzTemplate() {
     ? productConfig.images
     : [{ src: '/images/product-hero.jpg', title: productConfig.name, desc: productConfig.tagline }];
 
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const variants = normalizeProductVariants(productConfig.variants);
+  const defaultVariant = getDefaultVariantSelection(variants);
+  const initialImageIdx = defaultVariant.colorImageIndex !== null && defaultVariant.colorImageIndex < images.length
+    ? defaultVariant.colorImageIndex
+    : 0;
+
+  const [selectedImageIndex, setSelectedImageIndex] = useState(initialImageIdx);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showStickyBar, setShowStickyBar] = useState(true);
   const [showNotes, setShowNotes] = useState(false);
@@ -52,13 +67,15 @@ export default function StoredzTemplate() {
     city: defaultCity,
     address: '',
     deliveryType: defaultDeliveryType,
+    color: defaultVariant.color,
+    size: defaultVariant.size,
     qty: 1,
     notes: '',
   });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [saveMessage, setSaveMessage] = useState('');
   const [fallbackWaUrl, setFallbackWaUrl] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string; color?: string; size?: string }>({});
   const {
     formToken,
     turnstileEnabled,
@@ -85,6 +102,12 @@ export default function StoredzTemplate() {
   const selectedCity = availableWilayas.some((w) => w.name === formData.city)
     ? formData.city
     : defaultCity;
+  const selectedColor = variants.hasColors
+    ? (variants.colors.some((c) => c.name === formData.color && c.available) ? formData.color : defaultVariant.color)
+    : '';
+  const selectedSize = variants.hasSizes
+    ? (variants.sizes.some((s) => s.name === formData.size && s.available) ? formData.size : defaultVariant.size)
+    : '';
 
   const subtotal = formData.qty * price;
   const pricing = calculateDeliveryPricing({
@@ -170,6 +193,11 @@ export default function StoredzTemplate() {
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > maxQty) {
       newErrors.qty = `الكمية يجب أن تكون بين 1 و ${maxQty}`;
     }
+    const variantCheck = validateSelectedVariant(productConfig.variants, selectedColor, selectedSize);
+    if (!variantCheck.valid) {
+      if (variants.hasColors && !selectedColor) newErrors.color = `اختر ${variants.colorLabel}`;
+      if (variants.hasSizes && !selectedSize) newErrors.size = `اختر ${variants.sizeLabel}`;
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -205,6 +233,9 @@ export default function StoredzTemplate() {
       formToken,
       turnstileToken,
       product: productConfig.name,
+      color: selectedColor,
+      size: selectedSize,
+      variant: formatVariantSummary(selectedColor, selectedSize),
       price,
       total: computedTotal,
       currency: productConfig.currency,
@@ -245,6 +276,8 @@ export default function StoredzTemplate() {
         city: selectedCity,
         deliveryType: computedPricing.deliveryType,
       });
+      if (selectedColor) params.set('color', selectedColor);
+      if (selectedSize) params.set('size', selectedSize);
       if (productConfig.slug) params.set('slug', productConfig.slug);
       router.push(`/thank-you?${params.toString()}`);
     } catch {
@@ -409,6 +442,25 @@ export default function StoredzTemplate() {
                   <input id="order-website" type="text" name="website" tabIndex={-1} autoComplete="off" />
                 </div>
 
+                <VariantSelector
+                  variants={variants}
+                  selectedColor={selectedColor}
+                  selectedSize={selectedSize}
+                  onColorChange={(colorName, imageIndex) => {
+                    setFormData((current) => ({ ...current, color: colorName }));
+                    if (imageIndex !== null && imageIndex >= 0 && imageIndex < images.length) {
+                      setSelectedImageIndex(imageIndex);
+                    }
+                    if (errors.color) setErrors((current) => ({ ...current, color: '' }));
+                  }}
+                  onSizeChange={(sizeName) => {
+                    setFormData((current) => ({ ...current, size: sizeName }));
+                    if (errors.size) setErrors((current) => ({ ...current, size: '' }));
+                  }}
+                  colorError={errors.color}
+                  sizeError={errors.size}
+                />
+
                 <div className={styles.formGrid}>
                   <div className={styles.field}>
                     <label htmlFor="order-name" className={styles.label}>الاسم الكامل *</label>
@@ -552,6 +604,18 @@ export default function StoredzTemplate() {
 
                 {/* Live Order Summary Box */}
                 <div className={styles.summaryBox} aria-live="polite">
+                  {selectedColor && (
+                    <div className={styles.summaryRow}>
+                      <span>{variants.colorLabel}</span>
+                      <strong>{selectedColor}</strong>
+                    </div>
+                  )}
+                  {selectedSize && (
+                    <div className={styles.summaryRow}>
+                      <span>{variants.sizeLabel}</span>
+                      <strong>{selectedSize}</strong>
+                    </div>
+                  )}
                   <div className={styles.summaryRow}>
                     <span>سعر الوحدة × {formData.qty}</span>
                     <strong>{formatPrice(price)} × {formData.qty} {displayCurrency}</strong>
