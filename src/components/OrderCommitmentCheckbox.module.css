@@ -1,0 +1,83 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.box:hover {
+  border-color: var(--brand-color, #0f766e);
+}
+
+.boxChecked {
+  border-color: var(--brand-color, #0f766e);
+  background: color-mix(in srgb, var(--brand-color, #0f766e) 8%, #ffffff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-color, #0f766e) 16%, transparent);
+}
+
+.boxError {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.checkbox {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--brand-color, #0f766e);
+  cursor: pointer;
+}
+
+.textWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.sub {
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.errorText {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.autoTheme .box {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(148, 163, 184, 0.45);
+  color: inherit;
+}
+
+.autoTheme .boxChecked {
+  background: color-mix(in srgb, var(--brand-color, #0f766e) 22%, transparent);
+  border-color: var(--brand-color, #0f766e);
+}
+
+.autoTheme .sub {
+  color: inherit;
+  opacity: 0.85;
+}

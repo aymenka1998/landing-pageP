@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import DeliveryTypeSelector from './DeliveryTypeSelector';
+import OrderCommitmentCheckbox from './OrderCommitmentCheckbox';
 import VariantSelector from './VariantSelector';
 import TurnstileWidget from './TurnstileWidget';
 import { useOrderSecurity } from '@/hooks/useOrderSecurity';
@@ -20,7 +21,8 @@ type OrderFormData = {
   phone: string;
   city: string;
   address: string;
-  deliveryType: DeliveryType;
+  deliveryType: DeliveryType | '';
+  commitment: boolean;
   color: string;
   size: string;
   qty: number;
@@ -33,14 +35,13 @@ export default function OrderForm() {
   const variants = normalizeProductVariants(productConfig.variants);
   const defaultVariant = getDefaultVariantSelection(variants);
   const availableWilayas = getAvailableWilayas(productConfig.shippingSettings, productConfig.cities);
-  const defaultCity = availableWilayas[0]?.name || productConfig.cities?.[0] || '';
-  const defaultDeliveryType: DeliveryType = productConfig.shippingSettings?.homeDeliveryEnabled === false ? 'desk' : 'home';
   const [formData, setFormData] = useState<OrderFormData>({
     name: '',
     phone: '',
-    city: defaultCity,
+    city: '',
     address: '',
-    deliveryType: defaultDeliveryType,
+    deliveryType: '',
+    commitment: false,
     color: defaultVariant.color,
     size: defaultVariant.size,
     qty: 1,
@@ -49,7 +50,16 @@ export default function OrderForm() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [saveMessage, setSaveMessage] = useState('');
   const [fallbackWaUrl, setFallbackWaUrl] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string; color?: string; size?: string }>({});
+  const [errors, setErrors] = useState<{
+    name?: string;
+    phone?: string;
+    city?: string;
+    deliveryType?: string;
+    commitment?: string;
+    qty?: string;
+    color?: string;
+    size?: string;
+  }>({});
   const {
     formToken,
     turnstileEnabled,
@@ -60,7 +70,9 @@ export default function OrderForm() {
 
   const selectedCity = availableWilayas.some((w) => w.name === formData.city)
     ? formData.city
-    : defaultCity;
+    : '';
+  const hasSelectedCity = Boolean(selectedCity);
+  const hasSelectedDelivery = formData.deliveryType === 'home' || formData.deliveryType === 'desk';
   const selectedColor = variants.hasColors
     ? (variants.colors.some((c) => c.name === formData.color && c.available) ? formData.color : defaultVariant.color)
     : '';
@@ -89,6 +101,9 @@ export default function OrderForm() {
       .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
       .replace(/[\s().-]/g, '');
     if (!/^(?:0?[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً';
+    if (!hasSelectedCity) newErrors.city = 'يرجى اختيار الولاية أولاً';
+    if (!hasSelectedDelivery) newErrors.deliveryType = 'يرجى اختيار طريقة التوصيل (للمنزل أو للمكتب)';
+    if (!formData.commitment) newErrors.commitment = 'يرجى الضغط على «أتعهد بتأكيد الطلب» لإتمام الطلب';
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > productConfig.maxQty) {
       newErrors.qty = `الكمية من 1 إلى ${productConfig.maxQty}`;
     }
@@ -192,10 +207,11 @@ export default function OrderForm() {
     shippingSettings: productConfig.shippingSettings,
     productShipping: productConfig.shipping,
     city: selectedCity,
-    deliveryType: formData.deliveryType,
+    deliveryType: hasSelectedDelivery ? formData.deliveryType : 'home',
     subtotal,
   });
-  const total = subtotal + pricing.shippingFee;
+  const effectiveShippingFee = hasSelectedCity && hasSelectedDelivery ? pricing.shippingFee : 0;
+  const total = subtotal + effectiveShippingFee;
   const hasDiscount = Number(productConfig.oldPrice) > Number(productConfig.price);
 
   return (
@@ -238,27 +254,36 @@ export default function OrderForm() {
                 {errors.phone && <span id="order-phone-error" className={styles.error}>{errors.phone}</span>}
               </div>
               <div className={styles.inputGroup}>
-                <label htmlFor="order-city">الولاية</label>
-                <select id="order-city" name="city" value={selectedCity} onChange={handleChange}>
+                <label htmlFor="order-city">الولاية *</label>
+                <select id="order-city" name="city" required aria-invalid={Boolean(errors.city)} aria-describedby={errors.city ? 'order-city-error' : undefined} value={selectedCity} onChange={handleChange}>
+                  <option value="" disabled>
+                    — اختر ولايتك أولاً —
+                  </option>
                   {availableWilayas.map((wilaya) => (
                     <option key={wilaya.code} value={wilaya.name}>
                       {String(wilaya.code).padStart(2, '0')} — {wilaya.name}
                     </option>
                   ))}
                 </select>
+                {errors.city && <span id="order-city-error" className={styles.error}>{errors.city}</span>}
               </div>
               <div className={styles.inputGroup}>
                 <label htmlFor="order-address">العنوان / البلدية (اختياري)</label>
                 <input id="order-address" type="text" name="address" maxLength={300} value={formData.address} onChange={handleChange} placeholder="البلدية أو عنوان التوصيل" />
               </div>
               <DeliveryTypeSelector
-                deliveryType={pricing.deliveryType}
-                onChange={(next) => setFormData((current) => ({ ...current, deliveryType: next }))}
+                deliveryType={hasSelectedDelivery ? pricing.deliveryType : ''}
+                onChange={(next) => {
+                  setFormData((current) => ({ ...current, deliveryType: next }));
+                  if (errors.deliveryType) setErrors((current) => ({ ...current, deliveryType: '' }));
+                }}
                 homeFee={pricing.homeFee}
                 deskFee={pricing.deskFee}
                 homeEnabled={productConfig.shippingSettings?.homeDeliveryEnabled !== false}
                 deskEnabled={productConfig.shippingSettings?.stopDeskEnabled !== false}
                 currency={productConfig.currency}
+                citySelected={hasSelectedCity}
+                error={errors.deliveryType}
                 variant="auto"
               />
               <div className={styles.row}>
@@ -272,6 +297,16 @@ export default function OrderForm() {
                 <label htmlFor="order-notes">ملاحظات إضافية</label>
                 <textarea id="order-notes" name="notes" rows={3} value={formData.notes} onChange={handleChange} placeholder="اكتب أي ملاحظات إضافية (اختياري)"></textarea>
               </div>
+
+              <OrderCommitmentCheckbox
+                checked={formData.commitment}
+                onChange={(next) => {
+                  setFormData((current) => ({ ...current, commitment: next }));
+                  if (errors.commitment) setErrors((current) => ({ ...current, commitment: '' }));
+                }}
+                error={errors.commitment}
+                variant="auto"
+              />
 
               <TurnstileWidget
                 enabled={turnstileEnabled}
@@ -326,11 +361,21 @@ export default function OrderForm() {
                 </div>
               )}
               <div className={styles.summaryItem}>
-                <span>التوصيل ({pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})</span>
-                <span>{pricing.isFreeShipping ? 'مجاني' : `${pricing.shippingFee} ${productConfig.currency}`}</span>
+                <span>
+                  {hasSelectedCity && hasSelectedDelivery
+                    ? `التوصيل (${pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})`
+                    : 'التوصيل'}
+                </span>
+                <span>
+                  {!hasSelectedCity || !hasSelectedDelivery
+                    ? 'يُحسب بعد اختيار الولاية والتوصيل'
+                    : pricing.isFreeShipping
+                      ? 'مجاني'
+                      : `${pricing.shippingFee} ${productConfig.currency}`}
+                </span>
               </div>
               <div className={styles.summaryTotal}>
-                <span>الإجمالي</span>
+                <span>{hasSelectedCity && hasSelectedDelivery ? 'الإجمالي' : 'مجموع المنتج'}</span>
                 <span>{total} {productConfig.currency}</span>
               </div>
               <div className={styles.guarantee}>

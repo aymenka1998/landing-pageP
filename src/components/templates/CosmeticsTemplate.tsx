@@ -8,6 +8,7 @@ import { useProductConfig } from '@/config/ProductConfigProvider';
 import { calculateDeliveryPricing, getAvailableWilayas, type DeliveryType } from '@/config/shipping';
 import { resolveKitContents } from '@/lib/kitContents';
 import DeliveryTypeSelector from '@/components/DeliveryTypeSelector';
+import OrderCommitmentCheckbox from '@/components/OrderCommitmentCheckbox';
 import VariantSelector from '@/components/VariantSelector';
 import ReviewScreenshots from '@/components/ReviewScreenshots';
 import TurnstileWidget from '@/components/TurnstileWidget';
@@ -41,7 +42,8 @@ type OrderFormData = {
   phone: string;
   city: string;
   address: string;
-  deliveryType: DeliveryType;
+  deliveryType: DeliveryType | '';
+  commitment: boolean;
   color: string;
   size: string;
   qty: number;
@@ -76,15 +78,14 @@ export default function CosmeticsTemplate() {
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   const availableWilayas = getAvailableWilayas(productConfig.shippingSettings, productConfig.cities);
-  const defaultCity = availableWilayas[0]?.name || '';
-  const defaultDeliveryType: DeliveryType = productConfig.shippingSettings?.homeDeliveryEnabled === false ? 'desk' : 'home';
 
   const [formData, setFormData] = useState<OrderFormData>({
     name: '',
     phone: '',
-    city: defaultCity,
+    city: '',
     address: '',
-    deliveryType: defaultDeliveryType,
+    deliveryType: '',
+    commitment: false,
     color: defaultVariant.color,
     size: defaultVariant.size,
     qty: 1,
@@ -93,7 +94,16 @@ export default function CosmeticsTemplate() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [saveMessage, setSaveMessage] = useState('');
   const [fallbackWaUrl, setFallbackWaUrl] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; phone?: string; qty?: string; color?: string; size?: string }>({});
+  const [errors, setErrors] = useState<{
+    name?: string;
+    phone?: string;
+    city?: string;
+    deliveryType?: string;
+    commitment?: string;
+    qty?: string;
+    color?: string;
+    size?: string;
+  }>({});
   const {
     formToken,
     turnstileEnabled,
@@ -116,7 +126,9 @@ export default function CosmeticsTemplate() {
   const rawCurrency = (productConfig.currency || '').trim();
   const displayCurrency = !rawCurrency || rawCurrency === 'دج' ? 'د.ج' : rawCurrency;
 
-  const selectedCity = availableWilayas.some((w) => w.name === formData.city) ? formData.city : defaultCity;
+  const selectedCity = availableWilayas.some((w) => w.name === formData.city) ? formData.city : '';
+  const hasSelectedCity = Boolean(selectedCity);
+  const hasSelectedDelivery = formData.deliveryType === 'home' || formData.deliveryType === 'desk';
   const selectedColor = variants.hasColors
     ? (variants.colors.some((c) => c.name === formData.color && c.available) ? formData.color : defaultVariant.color)
     : '';
@@ -130,10 +142,11 @@ export default function CosmeticsTemplate() {
     shippingSettings: productConfig.shippingSettings,
     productShipping: productConfig.shipping,
     city: selectedCity,
-    deliveryType: formData.deliveryType,
+    deliveryType: hasSelectedDelivery ? formData.deliveryType : 'home',
     subtotal,
   });
-  const total = subtotal + pricing.shippingFee;
+  const effectiveShippingFee = hasSelectedCity && hasSelectedDelivery ? pricing.shippingFee : 0;
+  const total = subtotal + effectiveShippingFee;
   const totalOld = formData.qty * oldPrice;
   const totalSavings = unitSavings * formData.qty;
   const isProductAlwaysFreeShipping = productConfig.shipping?.mode === 'free';
@@ -216,6 +229,15 @@ export default function CosmeticsTemplate() {
       .replace(/[\s().-]/g, '');
     if (!/^(?:0?[567]\d{8}|(?:\+|00)?2130?[567]\d{8})$/.test(phone)) {
       newErrors.phone = 'أدخل رقم هاتف جزائري صالحاً (يبدأ بـ 05 أو 06 أو 07)';
+    }
+    if (!hasSelectedCity) {
+      newErrors.city = 'يرجى اختيار الولاية أولاً';
+    }
+    if (!hasSelectedDelivery) {
+      newErrors.deliveryType = 'يرجى اختيار طريقة التوصيل (للمنزل أو للمكتب)';
+    }
+    if (!formData.commitment) {
+      newErrors.commitment = 'يرجى الضغط على «أتعهد بتأكيد الطلب» لإتمام طلبك';
     }
     if (!Number.isInteger(Number(formData.qty)) || Number(formData.qty) < 1 || Number(formData.qty) > maxQty) {
       newErrors.qty = `الكمية يجب أن تكون بين 1 و ${maxQty}`;
@@ -738,16 +760,23 @@ export default function CosmeticsTemplate() {
                   <select
                     id="order-city"
                     name="city"
+                    required
                     value={selectedCity}
                     onChange={handleChange}
-                    className={styles.select}
+                    aria-invalid={Boolean(errors.city)}
+                    aria-describedby={errors.city ? 'order-city-error' : undefined}
+                    className={`${styles.select} ${errors.city ? styles.inputError : ''}`}
                   >
+                    <option value="" disabled>
+                      — اختر ولايتك أولاً —
+                    </option>
                     {availableWilayas.map((wilaya) => (
                       <option key={wilaya.code} value={wilaya.name}>
                         {String(wilaya.code).padStart(2, '0')} — {wilaya.name}
                       </option>
                     ))}
                   </select>
+                  {errors.city && <span id="order-city-error" className={styles.errorText}>{errors.city}</span>}
                 </div>
 
                 <div className={styles.field}>
@@ -766,13 +795,18 @@ export default function CosmeticsTemplate() {
               </div>
 
               <DeliveryTypeSelector
-                deliveryType={pricing.deliveryType}
-                onChange={(next) => setFormData((current) => ({ ...current, deliveryType: next }))}
+                deliveryType={hasSelectedDelivery ? pricing.deliveryType : ''}
+                onChange={(next) => {
+                  setFormData((current) => ({ ...current, deliveryType: next }));
+                  if (errors.deliveryType) setErrors((current) => ({ ...current, deliveryType: '' }));
+                }}
                 homeFee={pricing.homeFee}
                 deskFee={pricing.deskFee}
                 homeEnabled={productConfig.shippingSettings?.homeDeliveryEnabled !== false}
                 deskEnabled={productConfig.shippingSettings?.stopDeskEnabled !== false}
                 currency={displayCurrency}
+                citySelected={hasSelectedCity}
+                error={errors.deliveryType}
               />
 
               {/* Quantity Stepper + Optional Notes Toggle */}
@@ -862,9 +896,17 @@ export default function CosmeticsTemplate() {
                   </div>
                 )}
                 <div className={styles.summaryRow}>
-                  <span>سعر التوصيل ({pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})</span>
+                  <span>
+                    {hasSelectedCity && hasSelectedDelivery
+                      ? `سعر التوصيل (${pricing.deliveryType === 'desk' ? 'للمكتب' : 'للمنزل'})`
+                      : 'سعر التوصيل'}
+                  </span>
                   <strong>
-                    {pricing.isFreeShipping ? 'مجاني' : `${formatPrice(pricing.shippingFee)} ${displayCurrency}`}
+                    {!hasSelectedCity || !hasSelectedDelivery
+                      ? 'يُحسب بعد اختيار الولاية والتوصيل'
+                      : pricing.isFreeShipping
+                        ? 'مجاني'
+                        : `${formatPrice(pricing.shippingFee)} ${displayCurrency}`}
                   </strong>
                 </div>
                 <div className={styles.summaryRow}>
@@ -873,12 +915,21 @@ export default function CosmeticsTemplate() {
                 </div>
                 <div className={styles.summaryDivider} />
                 <div className={styles.summaryTotalRow}>
-                  <span>المجموع الإجمالي</span>
+                  <span>{hasSelectedCity && hasSelectedDelivery ? 'المجموع الإجمالي' : 'مجموع المنتج'}</span>
                   <strong className={styles.summaryTotalValue}>
                     {formatPrice(total)} {displayCurrency}
                   </strong>
                 </div>
               </div>
+
+              <OrderCommitmentCheckbox
+                checked={formData.commitment}
+                onChange={(next) => {
+                  setFormData((current) => ({ ...current, commitment: next }));
+                  if (errors.commitment) setErrors((current) => ({ ...current, commitment: '' }));
+                }}
+                error={errors.commitment}
+              />
 
               <TurnstileWidget
                 enabled={turnstileEnabled}
@@ -893,7 +944,11 @@ export default function CosmeticsTemplate() {
               >
                 {status === 'idle' && (
                   <>
-                    <span>تأكيد الطلب — {formatPrice(total)} {displayCurrency}</span>
+                    <span>
+                      {hasSelectedCity && hasSelectedDelivery
+                        ? `تأكيد الطلب — ${formatPrice(total)} ${displayCurrency}`
+                        : 'تأكيد الطلب الآن'}
+                    </span>
                     <ChevronLeftIcon size={18} />
                   </>
                 )}

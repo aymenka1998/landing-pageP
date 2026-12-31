@@ -62,7 +62,11 @@ export async function POST(request: Request) {
   const city = typeof input.city === 'string' ? input.city.trim() : '';
   const address = typeof input.address === 'string' ? input.address.trim() : '';
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
-  const deliveryTypeInput = typeof input.deliveryType === 'string' ? input.deliveryType.trim().toLowerCase() : 'home';
+  const deliveryTypeRaw = typeof input.deliveryType === 'string' ? input.deliveryType.trim().toLowerCase() : undefined;
+  if (deliveryTypeRaw !== undefined && deliveryTypeRaw !== 'home' && deliveryTypeRaw !== 'desk') {
+    return errorResponse('يرجى اختيار طريقة التوصيل (للمنزل أو للمكتب).', 400);
+  }
+  const deliveryTypeInput = deliveryTypeRaw || 'home';
   const honeypotValue = typeof input.website === 'string' ? input.website : '';
   const formToken = typeof input.formToken === 'string' ? input.formToken : '';
   const turnstileToken = typeof input.turnstileToken === 'string' ? input.turnstileToken : '';
